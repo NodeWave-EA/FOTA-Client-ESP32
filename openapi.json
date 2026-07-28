@@ -1,0 +1,6244 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1": {
+      "get": {
+        "operationId": "AppController_redirectToApi",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "AppController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/api/v1/auth/logs": {
+      "get": {
+        "operationId": "AuthController_listAuthLogs",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuthAuditLogResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List auth audit logs (supabase)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/signup": {
+      "post": {
+        "description": "Creates a new user account with email and password. Returns JWT token for immediate authentication.",
+        "operationId": "AuthController_signup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User successfully registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "User already exists"
+          }
+        },
+        "summary": "Register new user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "description": "Authenticate user with email and password. Returns JWT token for API access.",
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          }
+        },
+        "summary": "Login user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "description": "Retrieve authenticated user profile. Requires valid JWT token.",
+        "operationId": "AuthController_getCurrentUser",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "User profile retrieved"
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing JWT"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get current user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "description": "Confirm user email using verification code or token from email.",
+        "operationId": "AuthController_verifyEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email verified successfully"
+          },
+          "400": {
+            "description": "Invalid verification token"
+          }
+        },
+        "summary": "Verify email address",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "description": "Request a new verification email to be sent.",
+        "operationId": "AuthController_resendVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification email sent"
+          },
+          "400": {
+            "description": "Email already verified or invalid"
+          }
+        },
+        "summary": "Resend verification email",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/webhook/email-confirmed": {
+      "post": {
+        "description": "Handles Supabase email confirmation webhook. Marks user email as confirmed.",
+        "operationId": "AuthController_handleEmailConfirmationWebhook",
+        "parameters": [
+          {
+            "name": "x-webhook-secret",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailConfirmedWebhookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook processed successfully"
+          }
+        },
+        "summary": "Email confirmation webhook",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/confirmed": {
+      "get": {
+        "description": "Redirects users to the frontend confirmation page after email verification.",
+        "operationId": "AuthController_redirectAfterEmailConfirmation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Email confirmation redirect",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oauth/exchange": {
+      "post": {
+        "description": "Frontend authenticates via Supabase OAuth, then sends the Supabase access_token here to get a local JWT.",
+        "operationId": "AuthController_oauthExchange",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Local JWT issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or expired Supabase token"
+          }
+        },
+        "summary": "Exchange OAuth token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oauth/callback": {
+      "get": {
+        "description": "Handles Supabase OAuth redirect. Exchanges code, issues JWT, redirects to frontend.",
+        "operationId": "AuthController_oauthCallback",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "query",
+            "description": "Authorization code from Supabase",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirects to frontend with auth token"
+          }
+        },
+        "summary": "OAuth callback",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "description": "Retrieve all user accounts. ADMIN access required.",
+        "operationId": "UsersController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Users retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Admin access required"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List all users",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{id}": {
+      "get": {
+        "description": "Retrieve specific user information. ADMIN access required.",
+        "operationId": "UsersController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get user by ID",
+        "tags": [
+          "users"
+        ]
+      },
+      "patch": {
+        "description": "Update user profile or role. ADMIN access required. Only ADMIN can change roles.",
+        "operationId": "UsersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update user",
+        "tags": [
+          "users"
+        ]
+      },
+      "delete": {
+        "description": "Remove user account. ADMIN access required. Cannot delete own account.",
+        "operationId": "UsersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User deleted successfully"
+          },
+          "403": {
+            "description": "Forbidden - Cannot delete own account or insufficient permissions"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/profile": {
+      "put": {
+        "description": "Update authenticated user's profile information and password.",
+        "operationId": "UsersController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Invalid data or incorrect current password"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update own profile",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/profile/avatar-url": {
+      "get": {
+        "description": "Returns a signed URL for uploading an avatar to storage along with public URL info.",
+        "operationId": "UsersController_getAvatarUploadUrl",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Upload URL generated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarUploadUrlDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get avatar upload URL",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/devices": {
+      "post": {
+        "description": "Add device to platform registry. ADMIN or OPERATOR access required.",
+        "operationId": "DevicesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Device registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Device already registered"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Register new device",
+        "tags": [
+          "devices"
+        ]
+      },
+      "get": {
+        "description": "Retrieve all registered devices with optional status filtering.",
+        "operationId": "DevicesController_findAll",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by device operational status",
+            "schema": {
+              "enum": [
+                "ACTIVE",
+                "INACTIVE",
+                "UPDATING",
+                "FAILED",
+                "RETIRED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devices retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List all devices",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/fota-config": {
+      "get": {
+        "description": "Get device-specific config for firmware.",
+        "operationId": "DevicesController_downloadFotaConfig",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Download FotaUserConfig.h",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/stats": {
+      "get": {
+        "operationId": "DevicesController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get device statistics",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/my": {
+      "get": {
+        "operationId": "DevicesController_findMyDevices",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ACTIVE",
+                "INACTIVE",
+                "UPDATING",
+                "FAILED",
+                "RETIRED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List my devices (operator)",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/my/stats": {
+      "get": {
+        "operationId": "DevicesController_getMyStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get my device stats (operator)",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/verify": {
+      "post": {
+        "operationId": "DevicesController_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Verify a device",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/update-states": {
+      "get": {
+        "operationId": "DevicesController_getUpdateStates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get update states/logs for a device",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}": {
+      "get": {
+        "description": "Retrieve specific device information.",
+        "operationId": "DevicesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Device retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Device not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get device by ID",
+        "tags": [
+          "devices"
+        ]
+      },
+      "patch": {
+        "description": "Modify device information and status. ADMIN or OPERATOR access required.",
+        "operationId": "DevicesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Device updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Device not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update device",
+        "tags": [
+          "devices"
+        ]
+      },
+      "delete": {
+        "description": "Remove device from registry. Operators can delete their own devices.",
+        "operationId": "DevicesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Device deleted successfully"
+          },
+          "404": {
+            "description": "Device not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete device",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/authenticate": {
+      "post": {
+        "description": "Exchange `device_id` + `device_secret` for a 30-day device JWT.\n\n**Called by IoT devices on boot.** No `Authorization` header is needed.\n\nThe returned `token` must be stored in device non-volatile storage (e.g. ESP32 NVS via `Preferences`) and sent as `Authorization: Bearer <token>` for all subsequent OTA and telemetry requests.\n\n**Security note:** constant-time bcrypt comparison is used. The response is always the same `401 Invalid credentials` regardless of whether the `device_id` is unknown or the secret is wrong, preventing device enumeration attacks.",
+        "operationId": "DevicesController_authenticateDevice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceAuthenticateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Device JWT issued. Store the token in firmware NVS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceAuthTokenResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error — missing required fields"
+          },
+          "401": {
+            "description": "Invalid device_id or device_secret"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          },
+          {}
+        ],
+        "summary": "Authenticate device (public — no Authorization header required)",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/credentials": {
+      "post": {
+        "description": "Generates a new 64-hex-char random device secret for the specified device.\n\n**The raw secret is returned exactly once** — only its bcrypt hash is persisted in the database. Flash the secret into the device firmware immediately (e.g. as `DEVICE_AUTH_DEVICE_SECRET`).\n\nCalling this endpoint again **rotates** the secret. The previous secret is immediately invalidated for new authentications (existing device JWTs remain valid until they individually expire).\n\nRequires ADMIN or OPERATOR role and ownership of the device.",
+        "operationId": "DevicesController_generateCredentials",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "New device secret generated — shown only this once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateCredentialsResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — device belongs to another user"
+          },
+          "404": {
+            "description": "Device not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Generate or rotate device credentials",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/api-key": {
+      "post": {
+        "description": "Creates a new `fota_d_<64hex>` API key for the device and revokes the previous one.\n\n**The raw key is returned exactly once** — only its SHA-256 hash is persisted. Flash it into the firmware as `FOTA_AUTH_TOKEN` immediately.\n\nThe device can then authenticate all OTA requests using `Authorization: Bearer fota_d_...` without needing to exchange credentials for a JWT first.",
+        "operationId": "DevicesController_generateDeviceApiKey",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Key generated — shown only once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceApiKeyResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Device not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Generate or rotate device API key",
+        "tags": [
+          "devices"
+        ]
+      },
+      "get": {
+        "operationId": "DevicesController_getDeviceApiKeyInfo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Key info or null if no active key exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceApiKeyInfoDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Device not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get device API key info (prefix + timestamps)",
+        "tags": [
+          "devices"
+        ]
+      },
+      "delete": {
+        "operationId": "DevicesController_revokeDeviceApiKey",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Key revoked successfully"
+          },
+          "404": {
+            "description": "Device not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Revoke device API key",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/firmware": {
+      "post": {
+        "description": "Register new firmware version. Use /firmware/:id/upload-url to get a signed upload URL.",
+        "operationId": "FirmwareController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFirmwareDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Firmware created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Firmware version already exists"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create firmware entry",
+        "tags": [
+          "firmware"
+        ]
+      },
+      "get": {
+        "operationId": "FirmwareController_findAll",
+        "parameters": [
+          {
+            "name": "hardware_model",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "TESTING",
+                "APPROVED",
+                "DEPRECATED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FirmwareResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List all firmware",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/my": {
+      "get": {
+        "operationId": "FirmwareController_findMyFirmware",
+        "parameters": [
+          {
+            "name": "hardware_model",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List my firmware (operator)",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/my/stats": {
+      "get": {
+        "operationId": "FirmwareController_getMyStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get my firmware stats (operator)",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/latest": {
+      "get": {
+        "operationId": "FirmwareController_getLatest",
+        "parameters": [
+          {
+            "name": "hardware_model",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get latest approved firmware for a hardware model",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/public-key": {
+      "get": {
+        "description": "Returns the SPKI PEM-encoded public key that corresponds to the backend's private signing key.\nEmbed this in your device firmware at build time to enable on-device ECDSA/ED25519 signature verification.",
+        "operationId": "FirmwareController_getSigningPublicKey",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Public key (PEM) + key ID + algorithm"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get firmware signing public key (PEM)",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/{id}": {
+      "get": {
+        "operationId": "FirmwareController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get firmware by ID",
+        "tags": [
+          "firmware"
+        ]
+      },
+      "patch": {
+        "operationId": "FirmwareController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFirmwareDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update firmware metadata or status",
+        "tags": [
+          "firmware"
+        ]
+      },
+      "delete": {
+        "description": "Remove firmware record and binary from storage. ADMIN or the owning OPERATOR.",
+        "operationId": "FirmwareController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Firmware deleted successfully"
+          },
+          "403": {
+            "description": "Firmware belongs to another user"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete firmware",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/{id}/upload-url": {
+      "post": {
+        "description": "Get a signed URL for firmware binary upload.\n- Expiry: 7 minutes\n- Object key is locked to this specific firmware ID/version/hardware\n- Content-Type is enforced to application/octet-stream\n- After upload, call POST /firmware/:id/verify-upload with the SHA-256 digest",
+        "operationId": "FirmwareController_getUploadUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmwareUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareUploadUrlDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Generate signed upload URL",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/{id}/verify-upload": {
+      "post": {
+        "description": "Submit the SHA-256 hex digest of the firmware binary. The server re-computes the hash from the stored file and rejects any mismatch.",
+        "operationId": "FirmwareController_verifyUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Firmware integrity verified"
+          },
+          "400": {
+            "description": "SHA-256 mismatch — file corrupted or tampered"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Verify uploaded firmware SHA-256",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/{id}/download-url": {
+      "get": {
+        "description": "Get a short-lived HTTPS signed URL for firmware download from the private bucket.\n- Expiry: 3 minutes\n- HTTPS only — plain HTTP URLs are rewritten\n- SHA-256 checksum is included in the response for device-side verification",
+        "operationId": "FirmwareController_getDownloadUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareDownloadUrlDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Generate signed download URL",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/{id}/manifest": {
+      "get": {
+        "description": "Returns the complete OTA manifest including version, SHA-256, signature, version constraints, and a short-lived download URL. Requires verify-upload to have been called.",
+        "operationId": "FirmwareController_getManifest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Firmware manifest"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get firmware manifest",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/{id}/detect-platform": {
+      "post": {
+        "description": "Downloads the uploaded firmware binary and inspects the first bytes of the header to detect the target device platform (ESP8266, ESP32, ELF, INTEL_HEX, UNKNOWN). Updates the `target_device_platform` field on the firmware record.",
+        "operationId": "FirmwareController_detectPlatform",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ firmware_id, target_device_platform }"
+          },
+          "400": {
+            "description": "Binary not uploaded yet"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Detect target device platform from binary header",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/firmware/{id}/sign": {
+      "post": {
+        "description": "Triggers server-side ECDSA/ED25519 signing of the firmware manifest using the backend's private key.\nThe key is configured via the FIRMWARE_SIGNING_PRIVATE_KEY env var and never leaves the server.\nThe resulting signature and key ID are stored in the manifest.\nDevices verify the signature using the public key from GET /firmware/public-key embedded at build time.",
+        "operationId": "FirmwareController_signFirmware",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Firmware manifest signed (algorithm + public_key_id returned)"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Sign firmware manifest (server-side)",
+        "tags": [
+          "firmware"
+        ]
+      }
+    },
+    "/api/v1/audit/logs": {
+      "get": {
+        "operationId": "AuditController_findAll",
+        "parameters": [
+          {
+            "name": "user_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resource",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditLogResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List audit logs (admin)",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/audit/logs/stats": {
+      "get": {
+        "operationId": "AuditController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Audit log stats (admin)",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/audit/logs/{id}": {
+      "get": {
+        "operationId": "AuditController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get audit log entry (admin)",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/filesystem/check": {
+      "get": {
+        "operationId": "FilesystemController_fsCheck",
+        "parameters": [
+          {
+            "name": "hardware",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "ESP32-WROOM-32",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fs_version",
+            "required": true,
+            "in": "query",
+            "description": "Device current fs version",
+            "schema": {
+              "example": "1.0.0",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fs_type",
+            "required": false,
+            "in": "query",
+            "description": "Filesystem type: LITTLEFS (default), SPIFFS, FATFS, CUSTOM",
+            "schema": {
+              "example": "LITTLEFS",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OTA check result"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Check for filesystem update (IoT device endpoint)",
+        "tags": [
+          "filesystem"
+        ]
+      }
+    },
+    "/api/v1/filesystem/{id}/device-download": {
+      "get": {
+        "operationId": "FilesystemController_deviceDownload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to signed download URL"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Redirect to filesystem image binary (device download)",
+        "tags": [
+          "filesystem"
+        ]
+      }
+    },
+    "/api/v1/filesystem": {
+      "post": {
+        "operationId": "FilesystemController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFilesystemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Image created"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create filesystem image record",
+        "tags": [
+          "filesystem"
+        ]
+      },
+      "get": {
+        "operationId": "FilesystemController_findAll",
+        "parameters": [
+          {
+            "name": "hardware",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fs_type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List filesystem images (admin: all; operator: own)",
+        "tags": [
+          "filesystem"
+        ]
+      }
+    },
+    "/api/v1/filesystem/my/stats": {
+      "get": {
+        "operationId": "FilesystemController_stats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Filesystem image stats for current user",
+        "tags": [
+          "filesystem"
+        ]
+      }
+    },
+    "/api/v1/filesystem/{id}": {
+      "get": {
+        "operationId": "FilesystemController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get filesystem image by ID",
+        "tags": [
+          "filesystem"
+        ]
+      },
+      "patch": {
+        "operationId": "FilesystemController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFilesystemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update filesystem image metadata or status",
+        "tags": [
+          "filesystem"
+        ]
+      },
+      "delete": {
+        "operationId": "FilesystemController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete filesystem image and its storage file",
+        "tags": [
+          "filesystem"
+        ]
+      }
+    },
+    "/api/v1/filesystem/{id}/upload-url": {
+      "post": {
+        "operationId": "FilesystemController_getUploadUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilesystemUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Request a signed upload URL for the filesystem image binary",
+        "tags": [
+          "filesystem"
+        ]
+      }
+    },
+    "/api/v1/filesystem/{id}/verify-upload": {
+      "post": {
+        "operationId": "FilesystemController_verifyUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyFilesystemUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Verify SHA-256 checksum of uploaded filesystem image",
+        "tags": [
+          "filesystem"
+        ]
+      }
+    },
+    "/api/v1/filesystem/{id}/download-url": {
+      "get": {
+        "operationId": "FilesystemController_getDownloadUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get a signed download URL for the filesystem image binary",
+        "tags": [
+          "filesystem"
+        ]
+      }
+    },
+    "/api/v1/ota/check": {
+      "get": {
+        "description": "Returns the latest APPROVED firmware for the hardware model if a newer version exists.\n\n**Authentication:** accepts **either** a user JWT (operator/admin) **or** a device JWT (issued by `POST /devices/authenticate`). When a device JWT is used, the device's owner user is transparently applied for firmware scoping.\n\n**Campaign-aware:** when `device_id` is supplied and the device is targeted by an active campaign, that campaign's firmware takes priority over the global latest APPROVED firmware. This enables controlled rollouts to specific device groups.\n\n**Response fields:**\n- `update_available` — `true` if a newer version exists\n- `version` — latest available firmware version\n- `download_url` — pre-signed 5-minute download URL (re-request when `expires_in` elapses)\n- `checksum` — SHA-256 hex digest for integrity verification\n- `signature` — optional ECDSA/ED25519 signature for authenticity verification\n- `campaign_id` — present when the result comes from a targeted campaign",
+        "operationId": "OTAController_otaCheck",
+        "parameters": [
+          {
+            "name": "hardware",
+            "required": true,
+            "in": "query",
+            "description": "Device hardware model — must exactly match firmware.hardware_model",
+            "schema": {
+              "example": "ESP32-WROOM-32",
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Current firmware version installed on the device (semver)",
+            "schema": {
+              "example": "1.0.0",
+              "type": "string"
+            }
+          },
+          {
+            "name": "device_id",
+            "required": false,
+            "in": "query",
+            "description": "Device business key — enables campaign-aware firmware resolution",
+            "schema": {
+              "example": "esp32-serial-abc123",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OTA check result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "update_available": true,
+                    "version": "1.3.0",
+                    "download_url": "https://storage.example.com/firmware/...",
+                    "checksum": "a3f7b2c1d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1",
+                    "signature": null,
+                    "file_size": 786432,
+                    "expires_in": 300,
+                    "campaign_id": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing required query parameters (hardware, version)"
+          },
+          "401": {
+            "description": "Invalid or expired JWT (user token or device token)"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          },
+          {
+            "Device-JWT": []
+          },
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Check for firmware update (IoT device endpoint)",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/firmware/{id}/download": {
+      "get": {
+        "description": "Returns a 302 redirect to a fresh Supabase signed URL for the firmware binary. The device must follow the redirect (set HTTPC_FORCE_FOLLOW_REDIRECTS on ESP32). Auth: device API key, device JWT, or user JWT.",
+        "operationId": "OTAController_downloadFirmware",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to Supabase signed download URL"
+          },
+          "404": {
+            "description": "Firmware not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Redirect to firmware binary (device download endpoint)",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns": {
+      "post": {
+        "operationId": "OTAController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOTACampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Campaign created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTACampaignResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Firmware not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create OTA campaign",
+        "tags": [
+          "ota"
+        ]
+      },
+      "get": {
+        "description": "Admins see all campaigns; operators see their own.",
+        "operationId": "OTAController_findAll",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "SCHEDULED",
+                "IN_PROGRESS",
+                "PAUSED",
+                "COMPLETED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OTACampaignResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List campaigns",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/my": {
+      "get": {
+        "operationId": "OTAController_findMy",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "SCHEDULED",
+                "IN_PROGRESS",
+                "PAUSED",
+                "COMPLETED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OTACampaignResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List my campaigns (operator view)",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/{id}": {
+      "get": {
+        "operationId": "OTAController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTACampaignResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get campaign by ID",
+        "tags": [
+          "ota"
+        ]
+      },
+      "patch": {
+        "description": "Update name, description, status, rollout_percentage, or scheduled_for.",
+        "operationId": "OTAController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOTACampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTACampaignResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update campaign",
+        "tags": [
+          "ota"
+        ]
+      },
+      "delete": {
+        "operationId": "OTAController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign deleted"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete campaign",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/{id}/stats": {
+      "get": {
+        "operationId": "OTAController_getStats",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignStatsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get campaign statistics",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/{id}/activate": {
+      "post": {
+        "description": "Move a DRAFT or SCHEDULED campaign to IN_PROGRESS. Firmware must be APPROVED and at least one target must exist.",
+        "operationId": "OTAController_activate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign activated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTACampaignResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error (wrong status, no targets, firmware not approved)"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Activate campaign",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/{id}/pause": {
+      "post": {
+        "operationId": "OTAController_pause",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTACampaignResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Pause an IN_PROGRESS campaign",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/{id}/resume": {
+      "post": {
+        "operationId": "OTAController_resume",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTACampaignResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Resume a PAUSED campaign",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/{id}/reactivate": {
+      "post": {
+        "description": "Reset all FAILED targets back to PENDING and move the campaign to IN_PROGRESS, allowing devices to retry the update on their next OTA check.",
+        "operationId": "OTAController_reactivateFailed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTACampaignResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campaign is not COMPLETED or has no failed targets"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Reactivate a completed campaign with failed targets",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/{id}/targets": {
+      "post": {
+        "description": "Add devices by internal UUID. Campaign must be DRAFT or SCHEDULED.",
+        "operationId": "OTAController_addTargets",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCampaignTargetsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Targets added"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Add explicit device targets",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/{id}/targets/auto": {
+      "post": {
+        "description": "Automatically add all registered devices matching a hardware model. Use below_version to restrict to devices that have not yet been updated.",
+        "operationId": "OTAController_autoTargetByModel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoTargetByModelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Auto-targeting result: { added, skipped, message }"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Auto-target by hardware model",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/campaigns/{id}/targets/{targetId}": {
+      "delete": {
+        "operationId": "OTAController_removeTarget",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Target removed"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Remove a single device target from a campaign",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/ota/device/progress": {
+      "post": {
+        "description": "Devices post their update status at each milestone. Automatically updates ota_targets, device current_version, and campaign counters.",
+        "operationId": "OTAController_reportProgress",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceProgressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ ok: true, status, device_id }"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Report OTA update progress (device endpoint)",
+        "tags": [
+          "ota"
+        ]
+      }
+    },
+    "/api/v1/platform-settings/ota-interval": {
+      "get": {
+        "operationId": "PlatformSettingsController_getOtaInterval",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Returns { default_check_interval_secs }"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get platform-wide default OTA check interval",
+        "tags": [
+          "platform-settings"
+        ]
+      },
+      "patch": {
+        "operationId": "PlatformSettingsController_setOtaInterval",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "default_check_interval_secs": {
+                    "type": "number",
+                    "minimum": 5
+                  }
+                },
+                "required": [
+                  "default_check_interval_secs"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns updated { default_check_interval_secs }"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update platform-wide default OTA check interval",
+        "tags": [
+          "platform-settings"
+        ]
+      }
+    },
+    "/api/v1/api-keys": {
+      "post": {
+        "description": "Generate a new API key for device authentication.",
+        "operationId": "ApiKeysController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "API key created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreatedResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create API key",
+        "tags": [
+          "api-keys"
+        ]
+      },
+      "get": {
+        "description": "List all API keys for the current user.",
+        "operationId": "ApiKeysController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API keys retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApiKeyResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List API keys",
+        "tags": [
+          "api-keys"
+        ]
+      }
+    },
+    "/api/v1/api-keys/{id}": {
+      "get": {
+        "operationId": "ApiKeysController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get API key",
+        "tags": [
+          "api-keys"
+        ]
+      },
+      "delete": {
+        "operationId": "ApiKeysController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API key deleted"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete API key permanently",
+        "tags": [
+          "api-keys"
+        ]
+      }
+    },
+    "/api/v1/api-keys/{id}/revoke": {
+      "post": {
+        "description": "Revoke an API key so it can no longer be used.",
+        "operationId": "ApiKeysController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API key revoked"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Revoke API key",
+        "tags": [
+          "api-keys"
+        ]
+      }
+    },
+    "/api/v1/telemetry": {
+      "post": {
+        "operationId": "TelemetryController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTelemetryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Submit telemetry event",
+        "tags": [
+          "telemetry"
+        ]
+      },
+      "get": {
+        "operationId": "TelemetryController_findAll",
+        "parameters": [
+          {
+            "name": "event_type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TelemetryResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List telemetry events",
+        "tags": [
+          "telemetry"
+        ]
+      }
+    },
+    "/api/v1/telemetry/device/{deviceId}": {
+      "get": {
+        "operationId": "TelemetryController_findByDevice",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "event_type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get telemetry for a device",
+        "tags": [
+          "telemetry"
+        ]
+      }
+    },
+    "/api/v1/telemetry/device/{deviceId}/latest": {
+      "get": {
+        "operationId": "TelemetryController_getDeviceLatest",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get latest telemetry per type for device",
+        "tags": [
+          "telemetry"
+        ]
+      }
+    },
+    "/api/v1/blog/posts": {
+      "get": {
+        "operationId": "BlogController_findPublished",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlogPostResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List published blog posts (public)",
+        "tags": [
+          "blog"
+        ]
+      }
+    },
+    "/api/v1/blog/posts/{slug}": {
+      "get": {
+        "operationId": "BlogController_findBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogPostResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get blog post by slug (public)",
+        "tags": [
+          "blog"
+        ]
+      }
+    },
+    "/api/v1/blog/admin/posts": {
+      "post": {
+        "operationId": "BlogController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBlogPostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogPostResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create blog post (admin)",
+        "tags": [
+          "blog"
+        ]
+      },
+      "get": {
+        "operationId": "BlogController_findAll",
+        "parameters": [
+          {
+            "name": "published",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlogPostResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List all blog posts (admin)",
+        "tags": [
+          "blog"
+        ]
+      }
+    },
+    "/api/v1/blog/admin/posts/{id}": {
+      "get": {
+        "operationId": "BlogController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogPostResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get blog post by ID (admin)",
+        "tags": [
+          "blog"
+        ]
+      },
+      "patch": {
+        "operationId": "BlogController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBlogPostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogPostResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update blog post (admin)",
+        "tags": [
+          "blog"
+        ]
+      },
+      "delete": {
+        "operationId": "BlogController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete blog post (admin)",
+        "tags": [
+          "blog"
+        ]
+      }
+    },
+    "/api/v1/docs/pages": {
+      "get": {
+        "operationId": "DocsController_findPublished",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocPageResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List published docs (public)",
+        "tags": [
+          "docs"
+        ]
+      }
+    },
+    "/api/v1/docs/pages/{slug}": {
+      "get": {
+        "operationId": "DocsController_findBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocPageResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get doc page by slug (public)",
+        "tags": [
+          "docs"
+        ]
+      }
+    },
+    "/api/v1/docs/categories": {
+      "get": {
+        "operationId": "DocsController_getCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List doc categories (public)",
+        "tags": [
+          "docs"
+        ]
+      }
+    },
+    "/api/v1/docs/admin/pages": {
+      "post": {
+        "operationId": "DocsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDocPageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocPageResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create doc page (admin)",
+        "tags": [
+          "docs"
+        ]
+      },
+      "get": {
+        "operationId": "DocsController_findAll",
+        "parameters": [
+          {
+            "name": "published",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List all doc pages (admin)",
+        "tags": [
+          "docs"
+        ]
+      }
+    },
+    "/api/v1/docs/admin/pages/{id}": {
+      "get": {
+        "operationId": "DocsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "docs"
+        ]
+      },
+      "patch": {
+        "operationId": "DocsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDocPageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update doc page (admin)",
+        "tags": [
+          "docs"
+        ]
+      },
+      "delete": {
+        "operationId": "DocsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete doc page (admin)",
+        "tags": [
+          "docs"
+        ]
+      }
+    },
+    "/api/v1/contact": {
+      "post": {
+        "operationId": "ContactController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContactMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactMessageResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit contact message (public)",
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/api/v1/contact/admin/messages": {
+      "get": {
+        "operationId": "ContactController_findAll",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "NEW",
+                "IN_PROGRESS",
+                "RESOLVED",
+                "CLOSED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContactMessageResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List all contact messages (admin)",
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/api/v1/contact/admin/messages/stats": {
+      "get": {
+        "operationId": "ContactController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Contact messages stats (admin)",
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/api/v1/contact/admin/messages/{id}": {
+      "get": {
+        "operationId": "ContactController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get contact message with replies (admin)",
+        "tags": [
+          "contact"
+        ]
+      },
+      "delete": {
+        "operationId": "ContactController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete contact message (admin)",
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/api/v1/contact/admin/messages/{id}/status": {
+      "patch": {
+        "operationId": "ContactController_updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContactStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update message status (admin)",
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/api/v1/contact/admin/messages/{id}/replies": {
+      "post": {
+        "operationId": "ContactController_addReply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContactReplyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactReplyResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Reply to contact message (admin)",
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/api/v1/pki/ca": {
+      "get": {
+        "description": "Returns the platform Device CA certificate in PEM format. Embed this in firmware as the root-of-trust for server verification. This endpoint is intentionally public — the CA cert is not a secret.",
+        "operationId": "PkiController_getCaCert",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaCertificateDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PKI CA not configured on this server"
+          }
+        },
+        "summary": "Get Device CA certificate",
+        "tags": [
+          "pki"
+        ]
+      }
+    },
+    "/api/v1/pki/devices/{id}/csr": {
+      "post": {
+        "description": "The device generates an ECDSA P-256 (or RSA-2048) key-pair and a PKCS#10 CSR locally. The private key **never** leaves the device. This endpoint signs the CSR with the platform Device CA and returns the signed certificate.\n\n**After calling this endpoint:**\n- Store the certificate alongside the private key in device NVS\n- Configure the device HTTP client to use mTLS (client cert + private key)\n- Subsequent OTA checks are authenticated via mTLS — no JWT required\n\n**Certificate rotation:** simply re-submit a new CSR (the device may reuse its key).",
+        "operationId": "PkiController_signCsr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitCsrDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedCertificateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or self-signature-failed CSR"
+          },
+          "404": {
+            "description": "Device not found"
+          },
+          "503": {
+            "description": "PKI CA not configured on this server"
+          }
+        },
+        "security": [
+          {
+            "Device-JWT": []
+          },
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Sign a device CSR",
+        "tags": [
+          "pki"
+        ]
+      }
+    },
+    "/api/v1/pki/devices/{id}/cert": {
+      "delete": {
+        "description": "Removes the stored certificate fingerprint and serial, and resets the device auth_type to API_KEY. The device will be blocked from mTLS connections immediately. Requires ADMIN role.",
+        "operationId": "PkiController_revokeCert",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "ok": true
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Device not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Revoke device certificate",
+        "tags": [
+          "pki"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "FOTA Platform API",
+    "description": "Firmware Over-The-Air Update Platform for IoT Devices",
+    "version": "1.0.0",
+    "contact": {
+      "name": "FOTA Team",
+      "url": "https://example.com",
+      "email": "info@nodewave.net"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "tags": [
+    {
+      "name": "auth",
+      "description": "Authentication & Authorization"
+    },
+    {
+      "name": "users",
+      "description": "User Management"
+    },
+    {
+      "name": "devices",
+      "description": "Device Management"
+    },
+    {
+      "name": "firmware",
+      "description": "Firmware Management"
+    },
+    {
+      "name": "ota",
+      "description": "OTA Campaign Management"
+    },
+    {
+      "name": "update-state",
+      "description": "Device Update State"
+    },
+    {
+      "name": "rollback",
+      "description": "Rollback Policies"
+    },
+    {
+      "name": "api-keys",
+      "description": "API Key Management"
+    },
+    {
+      "name": "telemetry",
+      "description": "Device Telemetry"
+    },
+    {
+      "name": "alerting",
+      "description": "Alerts & Rules"
+    },
+    {
+      "name": "audit",
+      "description": "Audit Logs"
+    },
+    {
+      "name": "blog",
+      "description": "Blog Management"
+    },
+    {
+      "name": "docs",
+      "description": "Documentation Management"
+    },
+    {
+      "name": "contact",
+      "description": "Contact & Support"
+    },
+    {
+      "name": "pki",
+      "description": "PKI Certificate Provisioning"
+    }
+  ],
+  "servers": [
+    {
+      "url": "https://secure-iot-fota-platform.onrender.com",
+      "description": "Local development server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "JWT-auth": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "name": "JWT",
+        "description": "User JWT — obtained from POST /auth/login. Used by operators and admins.",
+        "in": "header"
+      },
+      "Device-JWT": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "name": "Device-JWT",
+        "description": "Device JWT — obtained from POST /devices/authenticate using device_id + device_secret. Valid for 30 days. Accepted by GET /ota/check and telemetry endpoints.",
+        "in": "header"
+      }
+    },
+    "schemas": {
+      "AuthAuditLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "description": "Timestamp of the event"
+          },
+          "event_message": {
+            "type": "object",
+            "description": "Parsed JSON payload from event_message"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Additional metadata array"
+          }
+        },
+        "required": [
+          "timestamp",
+          "event_message",
+          "metadata"
+        ]
+      },
+      "SignupDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "User email address",
+            "example": "user@example.com"
+          },
+          "password": {
+            "type": "string",
+            "description": "User password (minimum 8 characters)",
+            "example": "SecurePassword123!",
+            "minLength": 8
+          },
+          "user_name": {
+            "type": "string",
+            "description": "Display name",
+            "example": "John Doe"
+          },
+          "redirectTo": {
+            "type": "string",
+            "description": "Optional email confirmation redirect URL",
+            "example": "http://localhost:5173/auth/confirmed"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "user_name"
+        ]
+      },
+      "AuthResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT access token",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "user": {
+            "type": "object",
+            "description": "User information"
+          }
+        },
+        "required": [
+          "accessToken",
+          "user"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "User email address",
+            "example": "admin@example.com"
+          },
+          "password": {
+            "type": "string",
+            "description": "User password",
+            "example": "SecurePassword123!",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "VerifyEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "User email address",
+            "example": "user@example.com"
+          },
+          "token": {
+            "type": "string",
+            "description": "Email verification 6-digit OTP code",
+            "example": "526044"
+          }
+        },
+        "required": [
+          "email",
+          "token"
+        ]
+      },
+      "ResendVerificationDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "User email address",
+            "example": "user@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "EmailConfirmedWebhookDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "User ID"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          },
+          "user_name": {
+            "type": "string",
+            "description": "Display name",
+            "nullable": true
+          },
+          "avatar_url": {
+            "type": "string",
+            "description": "Avatar URL (if using third‑party provider or uploaded)"
+          },
+          "provider_email": {
+            "type": "string",
+            "description": "Original provider email for OAuth users (used to keep provider login intact)",
+            "example": "user@gmail.com"
+          },
+          "provider": {
+            "type": "string",
+            "description": "OAuth provider name (google, github, etc.)"
+          },
+          "has_password": {
+            "type": "boolean",
+            "description": "Whether a local password is set (provider logins start false)",
+            "default": false
+          },
+          "role": {
+            "type": "string",
+            "description": "User role",
+            "enum": [
+              "ADMIN",
+              "OPERATOR"
+            ]
+          },
+          "email_confirmed": {
+            "type": "boolean",
+            "description": "Email verification status",
+            "default": false
+          },
+          "email_confirmed_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Email verification timestamp",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Account creation timestamp"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last update timestamp"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "user_name",
+          "role",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "user_name": {
+            "type": "string",
+            "description": "Display name",
+            "example": "John Doe"
+          },
+          "role": {
+            "type": "string",
+            "description": "User role (ADMIN only)",
+            "enum": [
+              "ADMIN",
+              "OPERATOR"
+            ],
+            "example": "OPERATOR"
+          }
+        }
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "user_name": {
+            "type": "string",
+            "description": "User display name",
+            "example": "John Doe"
+          },
+          "new_email": {
+            "type": "string",
+            "description": "New email address",
+            "example": "newemail@example.com"
+          },
+          "current_password": {
+            "type": "string",
+            "description": "Current password (required if changing password or email)",
+            "example": "currentPassword123"
+          },
+          "new_password": {
+            "type": "string",
+            "description": "New password",
+            "example": "newPassword123",
+            "minLength": 8
+          },
+          "avatar_url": {
+            "type": "string",
+            "description": "URL of avatar image (public link) to display",
+            "example": "https://.../avatars/123.png"
+          }
+        }
+      },
+      "AvatarUploadUrlDto": {
+        "type": "object",
+        "properties": {
+          "upload_url": {
+            "type": "string",
+            "description": "Signed URL for upload (PUT)"
+          },
+          "public_url": {
+            "type": "string",
+            "description": "Public URL that can be used to display the avatar"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Path of the file inside storage"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Expiration timestamp of the signed upload URL"
+          }
+        },
+        "required": [
+          "upload_url",
+          "public_url",
+          "file_path",
+          "expires_at"
+        ]
+      },
+      "CreateDeviceDto": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "Unique device identifier (must be unique across platform)",
+            "example": "DEV-ESP32-20260207-001"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable device name",
+            "example": "Warehouse A - Temperature Sensor"
+          },
+          "hardware_model": {
+            "type": "string",
+            "description": "Device hardware model/type",
+            "example": "ESP32-WROOM-32"
+          },
+          "current_version": {
+            "type": "string",
+            "description": "Current firmware version installed on device",
+            "example": "1.2.3"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Additional device metadata (location, capabilities, etc.)",
+            "example": {
+              "location": "Warehouse A, Zone 3",
+              "capabilities": [
+                "temperature",
+                "humidity"
+              ],
+              "region": "us-west"
+            }
+          }
+        },
+        "required": [
+          "device_id",
+          "name",
+          "hardware_model"
+        ]
+      },
+      "DeviceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Device database ID (UUID)",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "device_id": {
+            "type": "string",
+            "description": "Unique device identifier",
+            "example": "DEV-ESP32-20260207-001"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable device name",
+            "example": "Warehouse A - Temperature Sensor"
+          },
+          "hardware_model": {
+            "type": "string",
+            "description": "Device hardware model",
+            "example": "ESP32-WROOM-32"
+          },
+          "manufacturer": {
+            "type": "string",
+            "description": "Device manufacturer",
+            "nullable": true,
+            "example": "Espressif"
+          },
+          "current_version": {
+            "type": "string",
+            "description": "Current firmware version installed on the device",
+            "nullable": true,
+            "example": "1.2.3"
+          },
+          "target_version": {
+            "type": "string",
+            "description": "Target firmware version for pending OTA update",
+            "nullable": true,
+            "example": "1.3.0"
+          },
+          "status": {
+            "type": "string",
+            "description": "Device operational status",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE",
+              "UPDATING",
+              "FAILED",
+              "RETIRED"
+            ],
+            "example": "ACTIVE"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Whether the device has been verified by an operator",
+            "example": false
+          },
+          "verified_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Timestamp when the device was verified",
+            "nullable": true,
+            "example": "2026-03-01T12:00:00.000Z"
+          },
+          "auth_type": {
+            "type": "string",
+            "description": "Authentication method for this device",
+            "enum": [
+              "API_KEY",
+              "JWT"
+            ],
+            "example": "API_KEY"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last seen timestamp (ISO 8601)",
+            "nullable": true,
+            "example": "2026-02-07T10:30:00.000Z"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Arbitrary device metadata (location, capabilities, etc.)",
+            "nullable": true,
+            "example": {
+              "location": "Warehouse A, Zone 3",
+              "capabilities": [
+                "temperature",
+                "humidity"
+              ],
+              "region": "us-west"
+            }
+          },
+          "user_id": {
+            "type": "string",
+            "description": "Owner user ID",
+            "example": "692f99ae-5ad1-4168-b8c6-bb518c4151a9"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Device registration timestamp (ISO 8601)",
+            "example": "2026-02-07T08:00:00.000Z"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last update timestamp (ISO 8601)",
+            "example": "2026-02-07T10:30:00.000Z"
+          },
+          "ota_check_interval_days": {
+            "type": "number",
+            "description": "OTA check interval (days). null = platform default.",
+            "nullable": true,
+            "example": 1
+          },
+          "ota_check_interval_secs": {
+            "type": "number",
+            "description": "OTA check interval override (raw seconds, for dev/test). null = not set.",
+            "nullable": true,
+            "example": 30
+          }
+        },
+        "required": [
+          "id",
+          "device_id",
+          "name",
+          "hardware_model",
+          "manufacturer",
+          "current_version",
+          "target_version",
+          "status",
+          "verified",
+          "verified_at",
+          "auth_type",
+          "last_seen_at",
+          "metadata",
+          "user_id",
+          "created_at",
+          "updated_at",
+          "ota_check_interval_days",
+          "ota_check_interval_secs"
+        ]
+      },
+      "UpdateDeviceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Human-readable device name",
+            "example": "Warehouse B - Temperature Sensor (Relocated)"
+          },
+          "status": {
+            "type": "string",
+            "description": "Device operational status",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE",
+              "UPDATING",
+              "FAILED",
+              "RETIRED"
+            ],
+            "example": "ACTIVE"
+          },
+          "current_version": {
+            "type": "string",
+            "description": "Current firmware version installed",
+            "example": "1.2.4"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Additional device metadata",
+            "example": {
+              "location": "Warehouse B, Zone 1",
+              "last_error": null
+            }
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last seen timestamp (ISO 8601)",
+            "example": "2026-02-07T10:30:00.000Z"
+          },
+          "ota_check_interval_days": {
+            "type": "number",
+            "description": "OTA check interval in days for this device. Null = use platform default (7 days).",
+            "example": 1,
+            "minimum": 1,
+            "maximum": 365
+          },
+          "ota_check_interval_secs": {
+            "type": "number",
+            "description": "OTA check interval in raw seconds (dev/test override — takes priority over days when set). Min 5 s.",
+            "example": 30,
+            "minimum": 5
+          }
+        }
+      },
+      "DeviceAuthenticateDto": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "Device business-key identifier (set at registration)",
+            "example": "esp32-serial-abc123"
+          },
+          "device_secret": {
+            "type": "string",
+            "description": "Raw device secret generated by POST /devices/:id/credentials",
+            "example": "a3f7b2...64-hex-chars"
+          }
+        },
+        "required": [
+          "device_id",
+          "device_secret"
+        ]
+      },
+      "DeviceAuthTokenResponseDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT Bearer token for the device",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "token_type": {
+            "type": "string",
+            "description": "Token type — always \"Bearer\"",
+            "example": "Bearer"
+          },
+          "expires_in": {
+            "type": "number",
+            "description": "Seconds until the token expires (30 days = 2592000)",
+            "example": 2592000
+          }
+        },
+        "required": [
+          "token",
+          "token_type",
+          "expires_in"
+        ]
+      },
+      "GenerateCredentialsResponseDto": {
+        "type": "object",
+        "properties": {
+          "device_secret": {
+            "type": "string",
+            "description": "Raw 64-character hex device secret — shown ONCE, store in firmware",
+            "example": "a3f7b2c1d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1"
+          },
+          "message": {
+            "type": "string",
+            "description": "Reminder to flash the secret into the device immediately",
+            "example": "Store this secret securely — it will not be shown again. Embed it in the device firmware via DEVICE_AUTH_SECRET."
+          }
+        },
+        "required": [
+          "device_secret",
+          "message"
+        ]
+      },
+      "DeviceApiKeyResponseDto": {
+        "type": "object",
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "description": "Full raw API key (fota_d_ prefix) — shown ONCE, store in firmware as FOTA_AUTH_TOKEN",
+            "example": "fota_d_a3f7b2c1d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1"
+          },
+          "key_prefix": {
+            "type": "string",
+            "description": "Safe prefix shown in dashboard (first 20 chars)",
+            "example": "fota_d_a3f7b2c1d4e5"
+          },
+          "message": {
+            "type": "string",
+            "description": "Reminder to flash the key into the device firmware immediately"
+          }
+        },
+        "required": [
+          "api_key",
+          "key_prefix",
+          "message"
+        ]
+      },
+      "DeviceApiKeyInfoDto": {
+        "type": "object",
+        "properties": {
+          "key_prefix": {
+            "type": "string",
+            "description": "Safe key prefix (first 20 chars of raw key)",
+            "example": "fota_d_a3f7b2c1d4e5"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the key was generated",
+            "example": "2026-03-08T12:00:00.000Z"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the key was last used for authentication",
+            "nullable": true
+          }
+        },
+        "required": [
+          "key_prefix",
+          "created_at",
+          "last_used_at"
+        ]
+      },
+      "CreateFirmwareDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Firmware version identifier",
+            "example": "v1.0.0"
+          },
+          "hardware_model": {
+            "type": "string",
+            "description": "Compatible hardware model. Must match a device model you have registered.",
+            "example": "ESP32-WROOM-32"
+          },
+          "description": {
+            "type": "string",
+            "description": "Short description of the firmware",
+            "example": "Stable release for ESP32 sensors"
+          },
+          "changelog": {
+            "type": "string",
+            "description": "Release notes / changelog",
+            "example": "Fixed: Memory leak in WiFi module\nAdded: New sensor support"
+          },
+          "file_size": {
+            "type": "number",
+            "description": "Firmware file size in bytes",
+            "example": 1048576
+          },
+          "is_stable": {
+            "type": "boolean",
+            "description": "Mark this firmware as a stable release",
+            "example": false
+          },
+          "preferred_signature_algorithm": {
+            "type": "string",
+            "description": "Signature algorithm the target device supports. Determines the manifest signature_algorithm field.",
+            "enum": [
+              "ED25519",
+              "ECDSA_P256",
+              "RSA_SHA256"
+            ],
+            "example": "ECDSA_P256"
+          }
+        },
+        "required": [
+          "version",
+          "hardware_model"
+        ]
+      },
+      "FirmwareResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Firmware ID"
+          },
+          "version": {
+            "type": "string",
+            "description": "Firmware version"
+          },
+          "hardware_model": {
+            "type": "string",
+            "description": "Compatible hardware model"
+          },
+          "status": {
+            "type": "string",
+            "description": "Firmware status",
+            "enum": [
+              "DRAFT",
+              "TESTING",
+              "APPROVED",
+              "DEPRECATED"
+            ]
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Object key in private storage bucket",
+            "nullable": true
+          },
+          "file_name": {
+            "type": "string",
+            "description": "Original uploaded filename",
+            "nullable": true
+          },
+          "file_size": {
+            "type": "number",
+            "description": "File size in bytes",
+            "nullable": true
+          },
+          "checksum": {
+            "type": "string",
+            "description": "SHA-256 checksum (hex) — set after verify-upload",
+            "nullable": true
+          },
+          "algorithm": {
+            "type": "string",
+            "description": "Checksum algorithm",
+            "default": "sha256"
+          },
+          "changelog": {
+            "type": "string",
+            "description": "Release notes",
+            "nullable": true
+          },
+          "target_device_platform": {
+            "type": "string",
+            "description": "Detected target device platform (from binary header)",
+            "nullable": true
+          },
+          "esp_header_metadata": {
+            "type": "object",
+            "description": "Parsed ESP binary header metadata (esp_image_header_t + esp_app_desc_t). Null for non-ESP binaries or before verify-upload.",
+            "nullable": true
+          },
+          "preferred_signature_algorithm": {
+            "type": "string",
+            "description": "Preferred signing algorithm for the target device",
+            "default": "ED25519"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Creation timestamp"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last update timestamp"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "hardware_model",
+          "status",
+          "file_path",
+          "file_name",
+          "file_size",
+          "checksum",
+          "algorithm",
+          "changelog",
+          "target_device_platform",
+          "esp_header_metadata",
+          "preferred_signature_algorithm",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "FirmwareUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "description": "Original filename of the firmware binary",
+            "example": "sensor-v1.0.0.bin"
+          }
+        },
+        "required": [
+          "filename"
+        ]
+      },
+      "FirmwareUploadUrlDto": {
+        "type": "object",
+        "properties": {
+          "upload_url": {
+            "type": "string",
+            "description": "Signed upload URL — PUT binary directly to this URL"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Object key (storage path) locked to this firmware"
+          },
+          "content_type": {
+            "type": "string",
+            "description": "Required Content-Type header for the PUT request"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "URL expiration timestamp"
+          },
+          "expires_in_seconds": {
+            "type": "number",
+            "description": "Seconds until expiry"
+          },
+          "instructions": {
+            "type": "object",
+            "description": "Upload instructions including next step (verify-upload)"
+          }
+        },
+        "required": [
+          "upload_url",
+          "file_path",
+          "content_type",
+          "expires_at",
+          "expires_in_seconds",
+          "instructions"
+        ]
+      },
+      "VerifyUploadDto": {
+        "type": "object",
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 hex digest of the uploaded firmware binary (64 lowercase hex chars)",
+            "example": "a3f5d8e2b4c17f9e0d6c3a1b8f4e2d9c7a5b3c1e8f2d4a6b9c7e1f3d5a2b4c6"
+          }
+        },
+        "required": [
+          "sha256"
+        ]
+      },
+      "FirmwareDownloadUrlDto": {
+        "type": "object",
+        "properties": {
+          "download_url": {
+            "type": "string",
+            "description": "Signed HTTPS download URL"
+          },
+          "sha256_checksum": {
+            "type": "string",
+            "description": "SHA-256 checksum of the binary (hex) — verify on device",
+            "nullable": true
+          },
+          "file_size": {
+            "type": "number",
+            "description": "File size in bytes",
+            "nullable": true
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "URL expiration timestamp"
+          },
+          "expires_in_seconds": {
+            "type": "number",
+            "description": "Seconds until expiry"
+          }
+        },
+        "required": [
+          "download_url",
+          "sha256_checksum",
+          "file_size",
+          "expires_at",
+          "expires_in_seconds"
+        ]
+      },
+      "UpdateFirmwareDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Firmware status",
+            "enum": [
+              "DRAFT",
+              "TESTING",
+              "APPROVED",
+              "DEPRECATED"
+            ],
+            "example": "APPROVED"
+          },
+          "description": {
+            "type": "string",
+            "description": "Short description of the firmware"
+          },
+          "changelog": {
+            "type": "string",
+            "description": "Release notes / changelog"
+          },
+          "is_stable": {
+            "type": "boolean",
+            "description": "Mark this firmware as a stable release",
+            "example": true
+          },
+          "preferred_signature_algorithm": {
+            "type": "string",
+            "description": "Signature algorithm the target device supports. Only updatable on DRAFT firmware.",
+            "enum": [
+              "ED25519",
+              "ECDSA_P256",
+              "RSA_SHA256"
+            ],
+            "example": "ECDSA_P256"
+          }
+        }
+      },
+      "AuditLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "changes": {
+            "type": "object",
+            "nullable": true
+          },
+          "ip_address": {
+            "type": "string",
+            "nullable": true
+          },
+          "user_agent": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "action",
+          "resource",
+          "resource_id",
+          "changes",
+          "ip_address",
+          "user_agent",
+          "created_at"
+        ]
+      },
+      "CreateFilesystemDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Version identifier for this filesystem image",
+            "example": "1.0.0"
+          },
+          "hardware_model": {
+            "type": "string",
+            "description": "Target hardware model; must match a registered device",
+            "example": "ESP32-WROOM-32"
+          },
+          "fs_type": {
+            "type": "string",
+            "description": "Filesystem type",
+            "enum": [
+              "LITTLEFS",
+              "SPIFFS",
+              "FATFS",
+              "CUSTOM"
+            ],
+            "example": "LITTLEFS"
+          },
+          "description": {
+            "type": "string",
+            "description": "Short description",
+            "example": "Web UI assets for v1.0.0"
+          },
+          "changelog": {
+            "type": "string",
+            "description": "Changelog / release notes"
+          },
+          "is_stable": {
+            "type": "boolean",
+            "description": "Mark as stable production-ready image",
+            "example": false
+          }
+        },
+        "required": [
+          "version",
+          "hardware_model",
+          "fs_type"
+        ]
+      },
+      "UpdateFilesystemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Image status",
+            "enum": [
+              "DRAFT",
+              "APPROVED",
+              "DEPRECATED"
+            ],
+            "example": "APPROVED"
+          },
+          "description": {
+            "type": "string",
+            "description": "Short description"
+          },
+          "changelog": {
+            "type": "string",
+            "description": "Changelog / release notes"
+          },
+          "is_stable": {
+            "type": "boolean",
+            "description": "Mark as stable",
+            "example": true
+          }
+        }
+      },
+      "FilesystemUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "description": "Original filename (e.g. littlefs.bin)",
+            "example": "littlefs.bin"
+          }
+        },
+        "required": [
+          "filename"
+        ]
+      },
+      "VerifyFilesystemUploadDto": {
+        "type": "object",
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 hex digest of the uploaded file (64 lowercase hex chars)",
+            "example": "a3b2c1..."
+          }
+        },
+        "required": [
+          "sha256"
+        ]
+      },
+      "CreateOTACampaignDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Campaign name (unique per user)",
+            "example": "Security patch v1.2.1"
+          },
+          "firmware_id": {
+            "type": "string",
+            "description": "Target firmware ID — must be owned by current user",
+            "example": "clx1234567890"
+          },
+          "description": {
+            "type": "string",
+            "description": "Campaign description",
+            "example": "Critical security patches for all ESP32 sensors in Warehouse A"
+          },
+          "rollout_strategy": {
+            "type": "string",
+            "description": "Rollout strategy.\n  IMMEDIATE — push to all targets at once (default).\n  GRADUAL   — incrementally roll out by rollout_percentage.\n  CANARY    — push to a small canary group first, then rest manually.\n  SCHEDULED — activate at scheduled_for datetime.",
+            "enum": [
+              "IMMEDIATE",
+              "GRADUAL",
+              "CANARY",
+              "SCHEDULED"
+            ],
+            "example": "GRADUAL"
+          },
+          "rollout_percentage": {
+            "type": "number",
+            "description": "Percentage of targeted devices to update per wave (GRADUAL strategy only). E.g. 20 means 20% of devices per wave.",
+            "example": 20,
+            "minimum": 1,
+            "maximum": 100
+          },
+          "scheduled_for": {
+            "type": "string",
+            "description": "ISO-8601 datetime when the campaign should automatically activate (SCHEDULED strategy only)",
+            "example": "2026-03-10T08:00:00.000Z"
+          },
+          "min_version": {
+            "type": "string",
+            "description": "Minimum firmware version a device must be running to receive this update. Devices on older versions than this will be skipped.",
+            "example": "1.0.0"
+          },
+          "max_version": {
+            "type": "string",
+            "description": "Maximum firmware version eligible for this update. Devices already on a newer version will be skipped.",
+            "example": "1.4.9"
+          }
+        },
+        "required": [
+          "name",
+          "firmware_id"
+        ]
+      },
+      "OTACampaignResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Campaign ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Campaign name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Campaign description",
+            "nullable": true
+          },
+          "firmware_id": {
+            "type": "string",
+            "description": "Target firmware ID"
+          },
+          "status": {
+            "type": "string",
+            "description": "Campaign status",
+            "enum": [
+              "DRAFT",
+              "SCHEDULED",
+              "IN_PROGRESS",
+              "PAUSED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "strategy": {
+            "type": "string",
+            "description": "Rollout strategy",
+            "enum": [
+              "IMMEDIATE",
+              "GRADUAL",
+              "CANARY",
+              "SCHEDULED"
+            ]
+          },
+          "rollout_percentage": {
+            "type": "number",
+            "description": "Rollout percentage (GRADUAL/CANARY)",
+            "nullable": true
+          },
+          "scheduled_for": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Scheduled activation datetime (SCHEDULED strategy)",
+            "nullable": true
+          },
+          "total_targets": {
+            "type": "number",
+            "description": "Total targeted devices"
+          },
+          "success_targets": {
+            "type": "number",
+            "description": "Successful updates"
+          },
+          "failed_targets": {
+            "type": "number",
+            "description": "Failed updates"
+          },
+          "success_rate": {
+            "type": "number",
+            "description": "Overall success rate (0–1)",
+            "nullable": true
+          },
+          "start_time": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Campaign start timestamp",
+            "nullable": true
+          },
+          "end_time": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Campaign end timestamp",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Creation timestamp"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last update timestamp"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "firmware_id",
+          "status",
+          "strategy",
+          "rollout_percentage",
+          "scheduled_for",
+          "total_targets",
+          "success_targets",
+          "failed_targets",
+          "success_rate",
+          "start_time",
+          "end_time",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "CampaignStatsDto": {
+        "type": "object",
+        "properties": {
+          "total_devices": {
+            "type": "number",
+            "description": "Total targeted devices"
+          },
+          "pending": {
+            "type": "number",
+            "description": "Devices pending update"
+          },
+          "downloading": {
+            "type": "number",
+            "description": "Devices currently downloading"
+          },
+          "verifying": {
+            "type": "number",
+            "description": "Devices currently verifying"
+          },
+          "installing": {
+            "type": "number",
+            "description": "Devices currently installing"
+          },
+          "success": {
+            "type": "number",
+            "description": "Successfully updated devices"
+          },
+          "failed": {
+            "type": "number",
+            "description": "Failed updates"
+          },
+          "cancelled": {
+            "type": "number",
+            "description": "Cancelled targets"
+          },
+          "completion_percentage": {
+            "type": "number",
+            "description": "Completion percentage (0–100)"
+          },
+          "progress_percentage": {
+            "type": "number",
+            "description": "Progress percentage including in-flight devices (0–100)"
+          }
+        },
+        "required": [
+          "total_devices",
+          "pending",
+          "downloading",
+          "verifying",
+          "installing",
+          "success",
+          "failed",
+          "cancelled",
+          "completion_percentage",
+          "progress_percentage"
+        ]
+      },
+      "UpdateOTACampaignDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Campaign name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Campaign description"
+          },
+          "status": {
+            "type": "string",
+            "description": "Campaign status",
+            "enum": [
+              "DRAFT",
+              "SCHEDULED",
+              "IN_PROGRESS",
+              "PAUSED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "rollout_percentage": {
+            "type": "number",
+            "description": "Rollout percentage — update while campaign is IN_PROGRESS to trigger next wave",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "scheduled_for": {
+            "type": "string",
+            "description": "Reschedule activation datetime (only while status is DRAFT or SCHEDULED)",
+            "example": "2026-03-15T08:00:00.000Z"
+          },
+          "firmware_id": {
+            "type": "string",
+            "description": "Replace target firmware (DRAFT / SCHEDULED campaigns only)",
+            "example": "clx1234567890"
+          },
+          "rollout_strategy": {
+            "type": "string",
+            "description": "Change rollout strategy (DRAFT / SCHEDULED campaigns only)",
+            "enum": [
+              "IMMEDIATE",
+              "GRADUAL",
+              "CANARY",
+              "SCHEDULED"
+            ]
+          },
+          "min_version": {
+            "type": "string",
+            "description": "Minimum firmware version filter (DRAFT / SCHEDULED campaigns only)",
+            "example": "1.0.0"
+          },
+          "max_version": {
+            "type": "string",
+            "description": "Maximum firmware version filter (DRAFT / SCHEDULED campaigns only)",
+            "example": "1.4.9"
+          }
+        }
+      },
+      "AddCampaignTargetsDto": {
+        "type": "object",
+        "properties": {
+          "device_ids": {
+            "description": "Array of internal device record IDs (UUIDs from the devices table)",
+            "example": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "device_ids"
+        ]
+      },
+      "AutoTargetByModelDto": {
+        "type": "object",
+        "properties": {
+          "hardware_model": {
+            "type": "string",
+            "description": "Hardware model to auto-target (e.g. \"ESP32-WROOM-32\")",
+            "example": "ESP32-WROOM-32"
+          },
+          "below_version": {
+            "type": "string",
+            "description": "Only include devices currently running a version below this value. Useful to target devices that have not yet been updated.",
+            "example": "1.2.0"
+          }
+        },
+        "required": [
+          "hardware_model"
+        ]
+      },
+      "DeviceProgressDto": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "Device identifier (device_id field, not the internal UUID)",
+            "example": "DEV-ESP32-20260207-001"
+          },
+          "target_version": {
+            "type": "string",
+            "description": "Firmware version the device is updating to",
+            "example": "1.2.1"
+          },
+          "status": {
+            "type": "string",
+            "description": "Update status",
+            "enum": [
+              "DOWNLOADING",
+              "VERIFYING",
+              "INSTALLING",
+              "COMPLETED",
+              "FAILED"
+            ]
+          },
+          "error_message": {
+            "type": "string",
+            "description": "Error message (when status is FAILED)",
+            "example": "SHA-256 mismatch"
+          }
+        },
+        "required": [
+          "device_id",
+          "target_version",
+          "status"
+        ]
+      },
+      "CreateApiKeyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "API key name",
+            "example": "Production ESP32 Key"
+          },
+          "scopes": {
+            "description": "Scopes for the key",
+            "example": [
+              "device:read",
+              "device:write",
+              "firmware:read"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Expiration date (ISO 8601)",
+            "example": "2027-01-01T00:00:00Z"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ApiKeyCreatedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "API key ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "API key name"
+          },
+          "key_prefix": {
+            "type": "string",
+            "description": "Key prefix (first 8 chars)"
+          },
+          "scopes": {
+            "description": "Scopes granted",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Expiration date"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last used timestamp"
+          },
+          "revoked": {
+            "type": "boolean",
+            "description": "Whether the key is revoked"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Created timestamp"
+          },
+          "key": {
+            "type": "string",
+            "description": "The full API key (only shown once)",
+            "example": "fota_k_abc123def456..."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "key_prefix",
+          "scopes",
+          "revoked",
+          "created_at",
+          "key"
+        ]
+      },
+      "ApiKeyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "API key ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "API key name"
+          },
+          "key_prefix": {
+            "type": "string",
+            "description": "Key prefix (first 8 chars)"
+          },
+          "scopes": {
+            "description": "Scopes granted",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Expiration date"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last used timestamp"
+          },
+          "revoked": {
+            "type": "boolean",
+            "description": "Whether the key is revoked"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Created timestamp"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "key_prefix",
+          "scopes",
+          "revoked",
+          "created_at"
+        ]
+      },
+      "CreateTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "Device ID",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "event_type": {
+            "type": "string",
+            "description": "Telemetry event type",
+            "enum": [
+              "HEARTBEAT",
+              "SYSTEM_HEALTH",
+              "NETWORK_STATUS",
+              "BATTERY_STATUS",
+              "UPDATE_PROGRESS",
+              "ERROR_REPORT",
+              "CUSTOM"
+            ]
+          },
+          "payload": {
+            "type": "object",
+            "description": "Telemetry payload",
+            "example": {
+              "cpu": 45,
+              "memory": 60,
+              "uptime": 3600
+            }
+          }
+        },
+        "required": [
+          "device_id",
+          "event_type",
+          "payload"
+        ]
+      },
+      "TelemetryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "device_id",
+          "event_type",
+          "payload",
+          "created_at"
+        ]
+      },
+      "BlogPostResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cover_image": {
+            "type": "string",
+            "nullable": true
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "author_id": {
+            "type": "string"
+          },
+          "published_at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "content",
+          "excerpt",
+          "cover_image",
+          "published",
+          "category",
+          "tags",
+          "author_id",
+          "published_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "CreateBlogPostDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Getting Started with FOTA"
+          },
+          "content": {
+            "type": "string",
+            "example": "<h1>Getting Started</h1><p>Content here...</p>"
+          },
+          "excerpt": {
+            "type": "string",
+            "example": "A brief guide to getting started with the FOTA platform"
+          },
+          "cover_image": {
+            "type": "string",
+            "example": "https://example.com/cover.jpg"
+          },
+          "category": {
+            "type": "string",
+            "example": "tutorials"
+          },
+          "tags": {
+            "example": [
+              "iot",
+              "firmware",
+              "ota"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "published": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "title",
+          "content"
+        ]
+      },
+      "UpdateBlogPostDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "cover_image": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "published": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DocPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "order_index": {
+            "type": "number"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "content",
+          "category",
+          "order_index",
+          "published",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "CreateDocPageDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Quick Start Guide"
+          },
+          "content": {
+            "type": "string",
+            "example": "<h1>Quick Start</h1><p>Getting started...</p>"
+          },
+          "category": {
+            "type": "string",
+            "example": "getting-started"
+          },
+          "order_index": {
+            "type": "number",
+            "example": 0
+          },
+          "published": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "title",
+          "content",
+          "category"
+        ]
+      },
+      "UpdateDocPageDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "order_index": {
+            "type": "number"
+          },
+          "published": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateContactMessageDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "John Doe"
+          },
+          "email": {
+            "type": "string",
+            "example": "john@example.com"
+          },
+          "subject": {
+            "type": "string",
+            "example": "Device connection issue"
+          },
+          "message": {
+            "type": "string",
+            "example": "I am having trouble connecting my ESP32..."
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "subject",
+          "message"
+        ]
+      },
+      "ContactMessageResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "IN_PROGRESS",
+              "RESOLVED",
+              "CLOSED"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "subject",
+          "message",
+          "status",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "UpdateContactStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "IN_PROGRESS",
+              "RESOLVED",
+              "CLOSED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CreateContactReplyDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "example": "Thank you for reaching out. Here is how to fix..."
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "ContactReplyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "author_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "content",
+          "author_id",
+          "created_at"
+        ]
+      },
+      "CaCertificateDto": {
+        "type": "object",
+        "properties": {
+          "ca_certificate": {
+            "type": "string",
+            "description": "PEM-encoded Device CA certificate. Embed this in your firmware to verify the FOTA backend TLS certificate chain.",
+            "example": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n"
+          }
+        },
+        "required": [
+          "ca_certificate"
+        ]
+      },
+      "SubmitCsrDto": {
+        "type": "object",
+        "properties": {
+          "csr": {
+            "type": "string",
+            "description": "PEM-encoded Certificate Signing Request (PKCS#10). Generated on the device using mbedtls or OpenSSL. The private key must never leave the device.",
+            "example": "-----BEGIN CERTIFICATE REQUEST-----\nMIIBITCBywIBADBPMQswCQYDVQQGEwJVUzETMBEGA1UECBMKQ2FsaWZvcm5pYTEP\n-----END CERTIFICATE REQUEST-----\n"
+          }
+        },
+        "required": [
+          "csr"
+        ]
+      },
+      "SignedCertificateDto": {
+        "type": "object",
+        "properties": {
+          "certificate": {
+            "type": "string",
+            "description": "PEM-encoded signed device certificate. Store this alongside the private key.",
+            "example": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n"
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "SHA-256 fingerprint of the certificate DER bytes (lowercase hex, no colons). The backend uses this to map incoming mTLS connections to registered devices.",
+            "example": "a3f7b2c1d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1"
+          },
+          "serial": {
+            "type": "string",
+            "description": "Certificate serial number (hex)",
+            "example": "a1b2c3d4e5f6a7b8"
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "ISO-8601 expiry timestamp. Re-submit a CSR before this date (device may reuse its key)."
+          }
+        },
+        "required": [
+          "certificate",
+          "fingerprint",
+          "serial",
+          "expires_at"
+        ]
+      }
+    }
+  }
+}

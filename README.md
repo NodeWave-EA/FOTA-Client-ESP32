@@ -121,7 +121,7 @@ A running NodeWave FOTA backend instance accessible over HTTPS.
 
 ### PlatformIO CLI
 
-Add both dependencies to your project's `platformio.ini`:
+Add both dependencies to your project's `platformio.ini.original`:
 
 ```ini
 [env:your_board]
@@ -146,7 +146,7 @@ pio run
    (extension ID: `platformio.platformio-ide`)
 2. Open (or create) a PlatformIO project — **PIO Home → New Project**, choose your board
    and the *Arduino* framework
-3. Open `platformio.ini` and add under your `[env:…]` section:
+3. Open `platformio.ini.original` and add under your `[env:…]` section:
 
    ```ini
    lib_deps =
@@ -1297,7 +1297,7 @@ and embed the public key for production builds.
 
 ## PlatformIO Board Environments
 
-The library ships with a `platformio.ini` covering all supported ESP32 variants.
+The library ships with a `platformio.ini.original` covering all supported ESP32 variants.
 
 | Environment | Board | Notes |
 |---|---|---|
@@ -1425,7 +1425,7 @@ correct (NTP).
 
 ### Serial output on two COM ports (ESP32-S3 with USB-CDC)
 
-Add to `[env:esp32s3]` in `platformio.ini`:
+Add to `[env:esp32s3]` in `platformio.ini.original`:
 
 ```ini
 build_flags = -DARDUINO_USB_CDC_ON_BOOT=1

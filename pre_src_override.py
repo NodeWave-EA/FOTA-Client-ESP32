@@ -2,13 +2,15 @@
 PlatformIO pre-script: override PROJECTSRC_DIR per firmware_vN environment.
 
 PlatformIO's src_dir is a project-level setting and cannot be set per-environment
-in platformio.ini.  This script remaps the source directory at build time so that
+in platformio.ini.original.  This script remaps the source directory at build time so that
 each versioned test binary compiles the matching sketch (FirmwareV1 … FirmwareV5).
 """
 import os
-Import("env")  # noqa: F821  (PlatformIO injects this)
+
+Import("env")  # noqa: F821 (PlatformIO injects this)
 
 SKETCH_MAP = {
+    "basic": "examples/Basic",
     "firmware_v1": "examples/FirmwareV1",
     "firmware_v2": "examples/FirmwareV2",
     "firmware_v3": "examples/FirmwareV3",
