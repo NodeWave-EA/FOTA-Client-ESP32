@@ -9,7 +9,7 @@ updates, downloads and cryptographically verifies them, and installs them via th
 | | |
 |---|---|
 | **Version** | 1.2.0 |
-| **Author** | NodeWave \<dev@nodewave.io\> |
+| **Author** | NodeWave \<info@nodewave.net\> |
 | **License** | MIT |
 | **Architecture** | ESP32 (all variants) |
 | **Framework** | Arduino (arduino-esp32 ≥ 2.0) |
