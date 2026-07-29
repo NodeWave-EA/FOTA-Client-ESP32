@@ -147,7 +147,7 @@ static bool connect_to_gsm() {
     Serial.printf("[EC200U] SIM CCID     : %s\n", modem.getSimCCID().c_str());
     Serial.printf("[EC200U] IMEI         : %s\n", modem.getIMEI().c_str());
 
-    int csq = modem.getSignalQuality();
+    const int csq = modem.getSignalQuality();
     Serial.printf("[EC200U] Signal Quality (RSSI/CSQ): %d / 31\n", csq);
 
     Serial.println("[EC200U] Polling All Network Bands (4G LTE & 2G GSM)...");

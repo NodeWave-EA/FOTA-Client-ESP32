@@ -31,8 +31,7 @@ namespace fota::net {
         const String host_port = (slash_idx >= 0) ? u.substring(0, slash_idx) : u;
         res.path = (slash_idx >= 0) ? u.substring(slash_idx) : "/";
 
-        const int colon_idx = host_port.indexOf(':');
-        if (colon_idx >= 0) {
+        if (const int colon_idx = host_port.indexOf(':'); colon_idx >= 0) {
             res.host = host_port.substring(0, colon_idx);
             res.port = static_cast<uint16_t>(host_port.substring(colon_idx + 1).toInt());
         } else {
@@ -102,18 +101,45 @@ namespace fota::net {
 
     bool fota_http_client::begin_native(HTTPClient &http, const char *url,
                                         std::unique_ptr<NetworkClient> &fallback_client) const {
+        const parsed_url pu = parse_url(url);
+
+        // Case 1: An external client was explicitly set
         if (net_client_) {
+            // If it's already a secure client, configure TLS and use it
             if (auto *secure_client = dynamic_cast<NetworkClientSecure *>(net_client_)) {
                 configure_secure_client(*secure_client);
+                return http.begin(*net_client_, url);
             }
+
+            // If HTTPS is required but net_client_ is unencrypted, override with a fallback secure client
+            if (pu.is_https) {
+                FOTA_LOGW(
+                    tag,
+                    "Provided NetworkClient does not support TLS! Switching to fallback NetworkClientSecure for HTTPS.");
+                auto fallback = std::make_unique<NetworkClientSecure>();
+                configure_secure_client(*fallback);
+                const bool ok = http.begin(*fallback, url);
+                fallback_client = std::move(fallback);
+                return ok;
+            }
+
+            // Standard HTTP request using plain net_client_
             return http.begin(*net_client_, url);
         }
 
-        auto fallback = std::make_unique<NetworkClientSecure>();
-        configure_secure_client(*fallback);
-        const bool ok = http.begin(*fallback, url);
-        fallback_client = std::move(fallback);
-        return ok;
+        // Case 2: No client set — create standard fallback client
+        if (pu.is_https) {
+            auto fallback = std::make_unique<NetworkClientSecure>();
+            configure_secure_client(*fallback);
+            const bool ok = http.begin(*fallback, url);
+            fallback_client = std::move(fallback);
+            return ok;
+        } else {
+            auto fallback = std::make_unique<NetworkClient>();
+            const bool ok = http.begin(*fallback, url);
+            fallback_client = std::move(fallback);
+            return ok;
+        }
     }
 
     bool fota_http_client::begin(HTTPClient &http, const char *url,
@@ -142,22 +168,22 @@ namespace fota::net {
 
         arduino_client_->setTimeout(timeout_ms);
 
-        const parsed_url pu = parse_url(url);
+        const auto [host, port, path, is_https] = parse_url(url);
         FOTA_LOGD(tag, "Executing [RAW HTTP] %s -> Host: %s | Port: %d | Scheme: %s | Path: %s",
-                  method, pu.host.c_str(), pu.port, pu.is_https ? "HTTPS" : "HTTP", pu.path.c_str());
+                  method, host.c_str(), port, is_https ? "HTTPS" : "HTTP", path.c_str());
 
-        if (!arduino_client_->connect(pu.host.c_str(), pu.port)) {
-            FOTA_LOGE(tag, "Failed to establish socket connection to %s:%d", pu.host.c_str(), pu.port);
+        if (!arduino_client_->connect(host.c_str(), port)) {
+            FOTA_LOGE(tag, "Failed to establish socket connection to %s:%d", host.c_str(), port);
             return -1;
         }
 
         FOTA_LOGV(tag, "--- Outgoing HTTP Request Headers ---");
-        FOTA_LOGV(tag, "-> %s %s HTTP/1.1", method, pu.path.c_str());
-        FOTA_LOGV(tag, "-> Host: %s", pu.host.c_str());
+        FOTA_LOGV(tag, "-> %s %s HTTP/1.1", method, path.c_str());
+        FOTA_LOGV(tag, "-> Host: %s", host.c_str());
         FOTA_LOGV(tag, "-> User-Agent: %s", FOTA_USER_AGENT);
 
-        arduino_client_->printf("%s %s HTTP/1.1\r\n", method, pu.path.c_str());
-        arduino_client_->printf("Host: %s\r\n", pu.host.c_str());
+        arduino_client_->printf("%s %s HTTP/1.1\r\n", method, path.c_str());
+        arduino_client_->printf("Host: %s\r\n", host.c_str());
         arduino_client_->printf("User-Agent: %s\r\n", FOTA_USER_AGENT);
         arduino_client_->printf("Accept-Encoding: identity\r\n");
 
@@ -194,7 +220,7 @@ namespace fota::net {
         const uint32_t start_time = millis();
         while (!arduino_client_->available() && arduino_client_->connected()) {
             if (millis() - start_time > timeout_ms) {
-                FOTA_LOGE(tag, "HTTP response timeout while waiting for socket response from %s", pu.host.c_str());
+                FOTA_LOGE(tag, "HTTP response timeout while waiting for socket response from %s", host.c_str());
                 arduino_client_->stop();
                 return -1;
             }
@@ -206,8 +232,7 @@ namespace fota::net {
         FOTA_LOGD(tag, "[RAW HTTP] Response Status Line: %s", status_line.c_str());
 
         int http_code = -1;
-        const int first_space = status_line.indexOf(' ');
-        if (first_space != -1) {
+        if (const int first_space = status_line.indexOf(' '); first_space != -1) {
             http_code = status_line.substring(first_space + 1, first_space + 4).toInt();
         }
 
@@ -282,8 +307,7 @@ namespace fota::net {
         }
 
         HTTPClient http;
-        std::unique_ptr<NetworkClient> fallback_client;
-        if (!begin_native(http, url, fallback_client)) {
+        if (std::unique_ptr<NetworkClient> fallback_client; !begin_native(http, url, fallback_client)) {
             FOTA_LOGE(tag, "HTTP begin failed for URL: %s", url);
             return -1;
         }
@@ -315,8 +339,7 @@ namespace fota::net {
         }
 
         HTTPClient http;
-        std::unique_ptr<NetworkClient> fallback_client;
-        if (!begin_native(http, url, fallback_client)) {
+        if (std::unique_ptr<NetworkClient> fallback_client; !begin_native(http, url, fallback_client)) {
             FOTA_LOGE(tag, "HTTP begin failed for URL: %s", url);
             return -1;
         }
@@ -341,31 +364,41 @@ namespace fota::net {
     }
 
     bool fota_http_client::open_download_stream(const char *url, int &http_code, int &content_size, Stream *&stream,
-                                                HTTPClient &http_out, std::unique_ptr<NetworkClient> &fallback_client) {
-        FOTA_LOGI(tag, "Opening download stream: %s", url);
+                                                HTTPClient &http_out, std::unique_ptr<NetworkClient> &fallback_client,
+                                                const size_t resume_offset) {
+        FOTA_LOGI(tag, "Opening download stream: %s (Resume Offset: %u bytes)", url,
+                  static_cast<unsigned>(resume_offset));
+
+        // Path A: Arduino Client Stream (Custom / Cellular / Ethernet Client)
         if (arduino_client_) {
             arduino_client_->setTimeout(FOTA_DOWNLOAD_TIMEOUT_MS);
 
-            String current_url = String(url);
+            auto current_url = String(url);
             int redirect_count = 0;
             constexpr int max_redirects = 5;
 
             while (redirect_count < max_redirects) {
-                const parsed_url pu = parse_url(current_url.c_str());
-                FOTA_LOGD(tag, "[Stream] Connecting to Host: %s | Port: %d | Path: %s",
-                          pu.host.c_str(), pu.port, pu.path.c_str());
+                http_code = -1; // Reset status code for new attempt
 
-                if (!arduino_client_->connect(pu.host.c_str(), pu.port)) {
-                    FOTA_LOGE(tag, "Download stream socket connect failed: %s:%d", pu.host.c_str(), pu.port);
+                const auto [host, port, path, is_https] = parse_url(current_url.c_str());
+                FOTA_LOGD(tag, "[Stream] Connecting to Host: %s | Port: %d | Path: %s",
+                          host.c_str(), port, path.c_str());
+
+                if (!arduino_client_->connect(host.c_str(), port)) {
+                    FOTA_LOGE(tag, "Download stream socket connect failed: %s:%d", host.c_str(), port);
                     return false;
                 }
 
-                arduino_client_->printf("GET %s HTTP/1.1\r\n", pu.path.c_str());
-                arduino_client_->printf("Host: %s\r\n", pu.host.c_str());
+                arduino_client_->printf("GET %s HTTP/1.1\r\n", path.c_str());
+                arduino_client_->printf("Host: %s\r\n", host.c_str());
                 arduino_client_->printf("User-Agent: %s\r\n", FOTA_USER_AGENT);
 
-                // Only send Authorization header on the initial request.
-                // Omitting it on redirected URLs (S3, R2, Cloud Storage) prevents HTTP 400 Bad Request / Signature Mismatch errors.
+                // Preserve Range header across redirects
+                if (resume_offset > 0) {
+                    arduino_client_->printf("Range: bytes=%u-\r\n", static_cast<unsigned>(resume_offset));
+                }
+
+                // Send authorization token only on initial domain request
                 if (redirect_count == 0 && auth_token_[0] != '\0') {
                     if (strncmp(auth_token_, "Bearer ", 7) == 0) {
                         arduino_client_->printf("Authorization: %s\r\n", auth_token_);
@@ -388,9 +421,7 @@ namespace fota::net {
                 }
 
                 const String status_line = arduino_client_->readStringUntil('\n');
-                const int first_space = status_line.indexOf(' ');
-                http_code = -1;
-                if (first_space != -1) {
+                if (const int first_space = status_line.indexOf(' '); first_space != -1) {
                     http_code = status_line.substring(first_space + 1, first_space + 4).toInt();
                 }
 
@@ -404,8 +435,7 @@ namespace fota::net {
                     line.trim();
                     if (line.length() == 0) break; // End of HTTP headers
 
-                    const int colon = line.indexOf(':');
-                    if (colon != -1) {
+                    if (const int colon = line.indexOf(':'); colon != -1) {
                         String header_name = line.substring(0, colon);
                         header_name.trim();
                         if (header_name.equalsIgnoreCase("Content-Length")) {
@@ -417,22 +447,23 @@ namespace fota::net {
                     }
                 }
 
-                // Handle HTTP Redirects (301, 302, 303, 307, 308)
+                // Handle HTTP Redirects
                 if (http_code == 301 || http_code == 302 || http_code == 303 || http_code == 307 || http_code == 308) {
                     if (location_header.length() > 0) {
                         FOTA_LOGI(tag, "Following HTTP %d redirect to: %s", http_code, location_header.c_str());
-                        arduino_client_->stop(); // Safely close current socket before opening redirect host socket
+                        arduino_client_->stop();
+                        delay(100); // Allow socket/TLS state to properly clear before connecting to new host
 
                         if (location_header.startsWith("http://") || location_header.startsWith("https://")) {
                             current_url = location_header;
                         } else {
-                            String scheme = pu.is_https ? "https://" : "http://";
+                            String scheme = is_https ? "https://" : "http://";
                             if (!location_header.startsWith("/")) {
                                 location_header = "/" + location_header;
                             }
-                            current_url = scheme + pu.host + (pu.port != 80 && pu.port != 443
-                                                                  ? ":" + String(pu.port)
-                                                                  : "") + location_header;
+                            current_url = scheme + host + (port != 80 && port != 443
+                                                               ? ":" + String(port)
+                                                               : "") + location_header;
                         }
 
                         redirect_count++;
@@ -446,7 +477,7 @@ namespace fota::net {
 
                 FOTA_LOGI(tag, "Download Content-Length: %d bytes (%d KB)", content_size, content_size / 1024);
                 stream = arduino_client_;
-                return (http_code == HTTP_CODE_OK);
+                return (http_code == HTTP_CODE_OK || http_code == 206);
             }
 
             FOTA_LOGE(tag, "Exceeded maximum HTTP redirect limit (%d redirects)", max_redirects);
@@ -454,23 +485,83 @@ namespace fota::net {
             return false;
         }
 
-        http_out.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-        http_out.setTimeout(FOTA_DOWNLOAD_TIMEOUT_MS);
+        // Path B: Native ESP32 NetworkClient Path (HTTPClient)
+        auto current_url = String(url);
+        int redirect_count = 0;
+        constexpr int max_redirects = 5;
 
-        if (!begin_native(http_out, url, fallback_client)) {
-            FOTA_LOGE(tag, "HTTP begin failed for download stream: %s", url);
-            return false;
+        while (redirect_count < max_redirects) {
+            http_code = -1;
+
+            if (redirect_count > 0) {
+                http_out.end();
+                delay(100); // Allow underlying socket/TLS layer to clear
+            }
+
+            if (!begin_native(http_out, current_url.c_str(), fallback_client)) {
+                FOTA_LOGE(tag, "HTTP begin failed for download stream: %s", current_url.c_str());
+                return false;
+            }
+
+            http_out.setTimeout(FOTA_DOWNLOAD_TIMEOUT_MS);
+            http_out.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+            // Manual redirect handling preserves custom headers
+
+            const char *header_keys[] = {"Location", "Content-Length", "Content-Range"};
+            http_out.collectHeaders(header_keys, 3);
+
+            // Re-apply Range header on every redirect attempt
+            if (resume_offset > 0) {
+                char range_header[64];
+                snprintf(range_header, sizeof(range_header), "bytes=%u-", static_cast<unsigned int>(resume_offset));
+                http_out.addHeader("Range", range_header);
+            }
+
+            if (redirect_count == 0 && auth_token_[0] != '\0') {
+                add_auth_header(http_out);
+            }
+
+            http_out.addHeader("User-Agent", FOTA_USER_AGENT);
+
+            http_code = http_out.GET();
+            content_size = http_out.getSize();
+
+            FOTA_LOGI(tag, "Native Stream Code: %d | Content-Length: %d bytes (%d KB)",
+                      http_code, content_size, content_size / 1024);
+
+            if (http_code == 301 || http_code == 302 || http_code == 303 || http_code == 307 || http_code == 308) {
+                String location = http_out.getLocation();
+                if (location.length() == 0) {
+                    location = http_out.header("Location");
+                }
+
+                if (location.length() > 0) {
+                    FOTA_LOGI(tag, "Following HTTP %d redirect to: %s", http_code, location.c_str());
+                    if (location.startsWith("http://") || location.startsWith("https://")) {
+                        current_url = location;
+                    } else {
+                        const parsed_url pu = parse_url(current_url.c_str());
+                        String scheme = pu.is_https ? "https://" : "http://";
+                        if (!location.startsWith("/")) location = "/" + location;
+                        current_url = scheme + pu.host + (pu.port != 80 && pu.port != 443 ? ":" + String(pu.port) : "")
+                                      + location;
+                    }
+                    redirect_count++;
+                    continue;
+                }
+
+                FOTA_LOGE(tag, "Received HTTP %d redirect but 'Location' header was missing!", http_code);
+                http_out.end();
+                return false;
+            }
+
+            stream = http_out.getStreamPtr();
+            return (http_code == HTTP_CODE_OK || http_code == 206);
         }
 
-        add_auth_header(http_out);
-        http_out.addHeader("User-Agent", FOTA_USER_AGENT);
-
-        http_code = http_out.GET();
-        content_size = http_out.getSize();
-        stream = http_out.getStreamPtr();
-        FOTA_LOGI(tag, "Native Stream Code: %d | Content-Length: %d bytes (%d KB)",
-                  http_code, content_size, content_size / 1024);
-        return (http_code == HTTP_CODE_OK);
+        FOTA_LOGE(tag, "Exceeded maximum HTTP redirect limit (%d redirects)", max_redirects);
+        http_out.end();
+        return false;
     }
 
     bool fota_http_client::is_download_connected(HTTPClient &http_out) const {
@@ -483,6 +574,10 @@ namespace fota::net {
         if (arduino_client_) {
             arduino_client_->stop();
         } else {
+            // Force-stop the stream socket to avoid mbedTLS close_notify timeout
+            if (auto *stream = http_out.getStreamPtr()) {
+                stream->stop();
+            }
             http_out.end();
         }
     }

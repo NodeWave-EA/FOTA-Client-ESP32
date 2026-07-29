@@ -17,7 +17,7 @@
 #endif
 
 // ════════════════════════════════════════════════════════════════════════════
-// 1. SERVER & API ENDPOINT ROUTES
+// SERVER & API ENDPOINT ROUTES
 // ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_SERVER_URL
@@ -67,7 +67,7 @@
 #endif
 
 // ════════════════════════════════════════════════════════════════════════════
-// 2. DEVICE IDENTITY & METADATA
+// DEVICE IDENTITY & METADATA
 // ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_HARDWARE_MODEL
@@ -83,7 +83,7 @@
 #endif
 
 // ════════════════════════════════════════════════════════════════════════════
-// 3. AUTHENTICATION & SECURITY (DevicePKI / DeviceAuth)
+// AUTHENTICATION & SECURITY (DevicePKI / DeviceAuth)
 // ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_AUTH_TOKEN
@@ -106,7 +106,7 @@
 #endif
 
 // ════════════════════════════════════════════════════════════════════════════
-// 4. FIRMWARE VERIFICATION & SECURITY
+// FIRMWARE VERIFICATION & SECURITY
 // ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_VERIFY_SHA256
@@ -130,11 +130,11 @@
 #endif
 
 // ════════════════════════════════════════════════════════════════════════════
-// 5. NETWORKING, TIMEOUTS & BUFFERS
+// NETWORKING, TIMEOUTS & BUFFERS
 // ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_HTTP_TIMEOUT_MS
-#define FOTA_HTTP_TIMEOUT_MS 30000
+#define FOTA_HTTP_TIMEOUT_MS 5000 // 5000ms
 #endif
 
 #ifndef FOTA_CONNECT_TIMEOUT_MS
@@ -167,11 +167,11 @@
 #endif
 
 #ifndef FOTA_USER_AGENT
-#define FOTA_USER_AGENT "FotaClient-ESP32/2.1.0 (arduino-esp32)"
+#define FOTA_USER_AGENT "FotaClient-ESP32/2.0.0"
 #endif
 
 // ════════════════════════════════════════════════════════════════════════════
-// 6. SYSTEM BEHAVIOUR & HEALTH WATCHDOG
+// SYSTEM BEHAVIOUR & HEALTH WATCHDOG
 // ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_REBOOT_ON_SUCCESS
@@ -187,7 +187,7 @@
 #endif
 
 #ifndef FOTA_HEALTH_TIMEOUT_MS
-#define FOTA_HEALTH_TIMEOUT_MS 0
+#define FOTA_HEALTH_TIMEOUT_MS 5
 #endif
 
 #ifndef FOTA_REPORT_PROGRESS
@@ -199,7 +199,7 @@
 #endif
 
 // ════════════════════════════════════════════════════════════════════════════
-// 7. LOGGING
+// LOGGING
 // ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_LOG_LEVEL
@@ -208,7 +208,7 @@
 #endif
 
 // ════════════════════════════════════════════════════════════════════════════
-// 8. SD CARD TEMP STORAGE (Optional Offloading)
+// SD CARD TEMP STORAGE (Optional Offloading)
 // ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_USE_SD_TEMP
@@ -224,7 +224,7 @@
 #endif
 
 // ════════════════════════════════════════════════════════════════════════════
-// 9. FILESYSTEM OTA CONFIGURATION (FSOTA)
+// FILESYSTEM OTA CONFIGURATION (FSOTA)
 // ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FSOTA_SERVER_URL
@@ -248,7 +248,7 @@
 #endif
 
 #ifndef FSOTA_DOWNLOAD_TIMEOUT_MS
-#define FSOTA_DOWNLOAD_TIMEOUT_MS FOTA_DOWNLOAD_TIMEOUT_MS
+#define FSOTA_DOWNLOAD_TIMEOUT_MS 1000
 #endif
 
 #ifndef FSOTA_REBOOT_ON_SUCCESS
@@ -256,5 +256,5 @@
 #endif
 
 #ifndef FSOTA_USER_AGENT
-#define FSOTA_USER_AGENT "FsotaClient-ESP32/2.1.0 (arduino-esp32)"
+#define FSOTA_USER_AGENT "FsotaClient-ESP32/2.0.0"
 #endif

@@ -45,7 +45,7 @@ namespace fota::types {
     };
 
     // ─────────────────────────────
-    // Granular Lifecycle Stages
+    // Lifecycle Stages
     // ─────────────────────────────
     enum class fota_stage : uint8_t {
         idle,

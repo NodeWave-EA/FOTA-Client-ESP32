@@ -54,8 +54,7 @@ namespace fota::watchdog {
     void health_watchdog::tick() const {
 #if FOTA_HEALTH_TIMEOUT_MS > 0
         if (pending_) {
-            const uint32_t now = millis();
-            if (now >= deadline_ms_) {
+            if (const uint32_t now = millis(); now >= deadline_ms_) {
                 FOTA_LOGE(tag, "Health watchdog EXPIRED! Triggering automatic firmware rollback and reboot...");
                 delay(100); // Allow logger to flush serial stream
                 esp_ota_mark_app_invalid_rollback_and_reboot();

@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include "config/FotaConfig.h"
+
 namespace fota::pki {
     /**
      * @brief Manages Device Keys, Certificates, and Trust Anchor storage.
@@ -13,7 +15,7 @@ namespace fota::pki {
         ~device_pki() = default;
 
         // Load credentials from storage/NVS
-        bool load_from_nvs(const char *namespace_name = "fota_sec");
+        bool load_from_nvs(const char *namespace_name = FOTA_NVS_SEC_NAMESPACE);
 
         // Explicit setters
         void set_ca_cert(const char *ca_pem);

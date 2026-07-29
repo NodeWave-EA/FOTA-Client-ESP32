@@ -2,7 +2,6 @@
 #include "crypto/FotaCrypto.h"
 #include "utils/FotaLogger.h"
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <cerrno>
 #include <climits>

@@ -21,8 +21,7 @@ namespace fota::pki {
         FOTA_LOGI(tag, "Attempting to load PKI credentials from NVS namespace: '%s'...", namespace_name);
 
         nvs_handle_t handle;
-        const esp_err_t err = nvs_open(namespace_name, NVS_READONLY, &handle);
-        if (err != ESP_OK) {
+        if (const esp_err_t err = nvs_open(namespace_name, NVS_READONLY, &handle); err != ESP_OK) {
             FOTA_LOGW(tag, "Unable to open NVS namespace '%s' (Error: 0x%X - %s)",
                       namespace_name, err, esp_err_to_name(err));
             return false;

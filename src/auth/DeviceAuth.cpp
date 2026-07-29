@@ -76,16 +76,16 @@ namespace fota::auth {
         FOTA_LOGD(tag, "Initiating device-signed JWT generation (TTL: %u seconds)...",
                   static_cast<unsigned>(ttl_seconds));
 
-        // 1. JWT Header Construction
-        constexpr auto header_json = R"({"alg":"ES256","typ":"JWT"})";
+        // JWT Header Construction
         char header_b64[128];
-        if (!url_safe_base64_encode(reinterpret_cast<const uint8_t *>(header_json), strlen(header_json), header_b64,
-                                    sizeof(header_b64))) {
+        if (constexpr auto header_json = R"({"alg":"ES256","typ":"JWT"})"; !url_safe_base64_encode(
+            reinterpret_cast<const uint8_t *>(header_json), strlen(header_json), header_b64,
+            sizeof(header_b64))) {
             FOTA_LOGE(tag, "JWT header Base64 encoding failed");
             return false;
         }
 
-        // 2. JWT Payload Claims Construction
+        // JWT Payload Claims Construction
         const auto now = static_cast<uint32_t>(time(nullptr));
         char payload_json[256];
         const int payload_len = snprintf(payload_json, sizeof(payload_json),
@@ -108,21 +108,21 @@ namespace fota::auth {
             return false;
         }
 
-        // 3. Prepare Unsigned Signing Input
+        // Prepare Unsigned Signing Input
         char unsigned_jwt[384];
-        const int unsigned_len = snprintf(unsigned_jwt, sizeof(unsigned_jwt), "%s.%s", header_b64, payload_b64);
-        if (unsigned_len < 0 || static_cast<size_t>(unsigned_len) >= sizeof(unsigned_jwt)) {
+        if (const int unsigned_len = snprintf(unsigned_jwt, sizeof(unsigned_jwt), "%s.%s", header_b64, payload_b64);
+            unsigned_len < 0 || static_cast<size_t>(unsigned_len) >= sizeof(unsigned_jwt)) {
             FOTA_LOGE(tag, "Unsigned JWT buffer overflow");
             return false;
         }
 
-        // 4. Compute Hash of Signing Input
+        // Compute Hash of Signing Input
         uint8_t hash[crypto::k_sha256_digest_len];
         crypto::sha256 sha;
         sha.update(reinterpret_cast<const uint8_t *>(unsigned_jwt), strlen(unsigned_jwt));
         sha.finish(hash);
 
-        // 5. Sign Hash using Private Key via Mbed TLS 3.x
+        // Sign Hash using Private Key via Mbed TLS 3.x
         mbedtls_pk_context pk;
         mbedtls_pk_init(&pk);
 
@@ -153,7 +153,7 @@ namespace fota::auth {
             return false;
         }
 
-        // 6. Base64 Encode Signature
+        // Base64 Encode Signature
         char sig_b64[256];
         if (!url_safe_base64_encode(sig, sig_len, sig_b64, sizeof(sig_b64))) {
             FOTA_LOGE(tag, "JWT signature Base64 encoding failed");
@@ -162,9 +162,9 @@ namespace fota::auth {
         }
         mbedtls_platform_zeroize(sig, sizeof(sig));
 
-        // 7. Assemble Final Compact JWT
-        const int final_len = snprintf(out_jwt_buf, max_len, "%s.%s", unsigned_jwt, sig_b64);
-        if (final_len < 0 || static_cast<size_t>(final_len) >= max_len) {
+        // Assemble Final Compact JWT
+        if (const int final_len = snprintf(out_jwt_buf, max_len, "%s.%s", unsigned_jwt, sig_b64);
+            final_len < 0 || static_cast<size_t>(final_len) >= max_len) {
             FOTA_LOGE(tag, "JWT output buffer too small (Required > %d, Allocated: %u)", final_len,
                       static_cast<unsigned>(max_len));
             return false;

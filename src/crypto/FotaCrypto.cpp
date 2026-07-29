@@ -4,8 +4,8 @@
 
 #include <cstring>
 #include <mbedtls/base64.h>
-#include <mbedtls/md.h>            // Added for MBEDTLS_MD_SHA256
-#include <mbedtls/pk.h>            // Added for mbedtls_pk_context, mbedtls_pk_init, etc.
+#include <mbedtls/md.h>
+#include <mbedtls/pk.h>
 #include <mbedtls/platform_util.h>
 
 namespace fota::crypto {

@@ -36,8 +36,7 @@ namespace fota::storage {
             return false;
         }
 
-        const esp_err_t err = esp_ota_begin(update_part_, image_size, &handle_);
-        if (err != ESP_OK) {
+        if (const esp_err_t err = esp_ota_begin(update_part_, image_size, &handle_); err != ESP_OK) {
             FOTA_LOGE(tag, "esp_ota_begin failed with error code: 0x%x (%s)", err, esp_err_to_name(err));
             return false;
         }
@@ -56,8 +55,7 @@ namespace fota::storage {
             return false;
         }
 
-        const esp_err_t err = esp_ota_write(handle_, data, len);
-        if (err != ESP_OK) {
+        if (const esp_err_t err = esp_ota_write(handle_, data, len); err != ESP_OK) {
             FOTA_LOGE(tag, "esp_ota_write failed at byte offset %u with error: 0x%x (%s)",
                       static_cast<unsigned>(written_bytes_), err, esp_err_to_name(err));
             return false;

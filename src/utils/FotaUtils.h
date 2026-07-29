@@ -14,8 +14,7 @@ namespace fota::utils {
 
     inline int hex_to_bin(const char *hex, uint8_t *out, const size_t expected_len) {
         if (!hex || !out) return -1;
-        const size_t hex_len = strlen(hex);
-        if (hex_len != expected_len * 2) return -1;
+        if (const size_t hex_len = strlen(hex); hex_len != expected_len * 2) return -1;
 
         for (size_t i = 0; i < expected_len; i++) {
             const int hi = hex_char_to_val(hex[i * 2]);

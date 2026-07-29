@@ -12,10 +12,16 @@
 #include "storage/FotaOtaWriter.h"
 #include "watchdog/FotaHealthWatchdog.h"
 
+#if FOTA_USE_SD_TEMP
+#include "storage/FotaSdStaging.h"
+#endif
+
 namespace fota {
     class fota_client {
     public:
         fota_client();
+
+        ~fota_client() = default;
 
         void begin(const char *server_url = FOTA_SERVER_URL,
                    const char *hardware_model = FOTA_HARDWARE_MODEL,
@@ -35,7 +41,7 @@ namespace fota {
         void set_fallback_client(Client *client) { fallback_http_.set_network_client(client); }
         void set_fallback_client(Client &client) { fallback_http_.set_network_client(&client); }
 
-        // Standard / Legacy Single Client Setters (Defaults to Primary)
+        // Standard Single Client Setters
         void set_network_client(NetworkClient *client) { set_primary_client(client); }
         void set_network_client(NetworkClient &client) { set_primary_client(&client); }
         void set_network_client(Client *client) { set_primary_client(client); }
@@ -88,7 +94,7 @@ namespace fota {
         void set_check_interval(const uint32_t seconds) { check_interval_secs_ = seconds; }
         [[nodiscard]] uint32_t get_check_interval() const { return check_interval_secs_; }
 
-        // Watchdog / Periodic Background Worker
+        // Watchdog & Periodic Worker
         void mark_healthy() { watchdog_.mark_healthy(); }
 
         void tick();
@@ -118,11 +124,16 @@ namespace fota {
 
         types::fota_result do_update();
 
-        types::fota_result stream_verify_flash(const types::fota_manifest &manifest);
+        // Modularized Update Execution Paths
+#if FOTA_USE_SD_TEMP
+        types::fota_result process_sd_staged_update(const types::fota_manifest &manifest);
+#else
+        types::fota_result process_direct_stream_update(const types::fota_manifest &manifest);
+#endif
 
         void emit(const char *stage, const char *version, const char *error = nullptr);
 
-        void emit_progress(types::fota_stage stage, uint32_t written, uint32_t total, types::fota_result status);
+        void emit_progress(types::fota_stage stage, uint32_t written, uint32_t total, types::fota_result status) const;
 
         void set_error(const char *fmt, ...);
 

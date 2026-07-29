@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
-#include <stdarg.h>
+#include <cstdarg>
 
 namespace fota::log {
     enum class level {
@@ -13,24 +13,24 @@ namespace fota::log {
         none = 5
     };
 
-    class FotaLogger {
+    class fota_logger {
     public:
-        static FotaLogger &instance() {
-            static FotaLogger logger_instance;
+        static fota_logger &instance() {
+            static fota_logger logger_instance;
             return logger_instance;
         }
 
-        // --- Configuration Methods (NestJS Style) ---
-        void set_level(level l) { current_level_ = l; }
-        void enable_colors(bool enable) { use_colors_ = enable; }
-        void enable_delta_time(bool enable) { show_delta_ = enable; }
-        void enable_timestamps(bool enable) { show_timestamp_ = enable; }
+        // --- Configuration Methods ---
+        void set_level(const level l) { current_level_ = l; }
+        void enable_colors(const bool enable) { use_colors_ = enable; }
+        void enable_delta_time(const bool enable) { show_delta_ = enable; }
+        void enable_timestamps(const bool enable) { show_timestamp_ = enable; }
         void set_app_name(const char *name) { app_name_ = name; }
 
         void log(level l, const char *tag, const char *fmt, ...);
 
     private:
-        FotaLogger() = default;
+        fota_logger() = default;
 
         level current_level_ = level::verbose;
         bool use_colors_ = true;
@@ -42,8 +42,8 @@ namespace fota::log {
 } // namespace fota::log
 
 // --- Convenient Logging Macros ---
-#define FOTA_LOGE(tag, fmt, ...) ::fota::log::FotaLogger::instance().log(::fota::log::level::error,   tag, fmt, ##__VA_ARGS__)
-#define FOTA_LOGW(tag, fmt, ...) ::fota::log::FotaLogger::instance().log(::fota::log::level::warn,    tag, fmt, ##__VA_ARGS__)
-#define FOTA_LOGI(tag, fmt, ...) ::fota::log::FotaLogger::instance().log(::fota::log::level::info,    tag, fmt, ##__VA_ARGS__)
-#define FOTA_LOGD(tag, fmt, ...) ::fota::log::FotaLogger::instance().log(::fota::log::level::debug,   tag, fmt, ##__VA_ARGS__)
-#define FOTA_LOGV(tag, fmt, ...) ::fota::log::FotaLogger::instance().log(::fota::log::level::verbose, tag, fmt, ##__VA_ARGS__)
+#define FOTA_LOGE(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::error,   tag, fmt, ##__VA_ARGS__)
+#define FOTA_LOGW(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::warn,    tag, fmt, ##__VA_ARGS__)
+#define FOTA_LOGI(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::info,    tag, fmt, ##__VA_ARGS__)
+#define FOTA_LOGD(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::debug,   tag, fmt, ##__VA_ARGS__)
+#define FOTA_LOGV(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::verbose, tag, fmt, ##__VA_ARGS__)
