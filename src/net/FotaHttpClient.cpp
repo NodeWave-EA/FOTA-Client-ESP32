@@ -160,17 +160,21 @@ namespace fota::net {
     }
 
     int fota_http_client::raw_http_request(const char *method, const char *url, const char *json_body, char *resp_buf,
-                                           const size_t resp_buf_len, const uint32_t timeout_ms) {
+                                           const size_t resp_buf_len, uint32_t timeout_ms) {
         if (!arduino_client_) {
             FOTA_LOGE(tag, "No active Arduino Client bound for raw HTTP request!");
             return -1;
         }
 
+        if (timeout_ms < 15000) {
+            timeout_ms = 15000;
+        }
+
         arduino_client_->setTimeout(timeout_ms);
 
         const auto [host, port, path, is_https] = parse_url(url);
-        FOTA_LOGD(tag, "Executing [RAW HTTP] %s -> Host: %s | Port: %d | Scheme: %s | Path: %s",
-                  method, host.c_str(), port, is_https ? "HTTPS" : "HTTP", path.c_str());
+        FOTA_LOGD(tag, "Executing [RAW HTTP] %s -> Host: %s | Port: %d | Scheme: %s | Path: %s (Timeout: %u ms)",
+                  method, host.c_str(), port, is_https ? "HTTPS" : "HTTP", path.c_str(), timeout_ms);
 
         if (!arduino_client_->connect(host.c_str(), port)) {
             FOTA_LOGE(tag, "Failed to establish socket connection to %s:%d", host.c_str(), port);
@@ -220,7 +224,8 @@ namespace fota::net {
         const uint32_t start_time = millis();
         while (!arduino_client_->available() && arduino_client_->connected()) {
             if (millis() - start_time > timeout_ms) {
-                FOTA_LOGE(tag, "HTTP response timeout while waiting for socket response from %s", host.c_str());
+                FOTA_LOGE(tag, "HTTP response timeout while waiting for socket response from %s +%ums", host.c_str(),
+                          millis() - start_time);
                 arduino_client_->stop();
                 return -1;
             }
@@ -315,7 +320,7 @@ namespace fota::net {
         add_auth_header(http);
         http.addHeader("Accept", "application/json");
         http.addHeader("User-Agent", FOTA_USER_AGENT);
-        http.setTimeout(timeout_ms);
+        http.setTimeout(timeout_ms < 15000 ? 15000 : timeout_ms);
 
         const int http_code = http.GET();
         FOTA_LOGI(tag, "Native GET status code: %d", http_code);
@@ -347,7 +352,7 @@ namespace fota::net {
         add_auth_header(http);
         http.addHeader("Content-Type", "application/json");
         http.addHeader("User-Agent", FOTA_USER_AGENT);
-        http.setTimeout(timeout_ms);
+        http.setTimeout(timeout_ms < 15000 ? 15000 : timeout_ms);
 
         const int http_code = http.POST(reinterpret_cast<uint8_t *>(const_cast<char *>(json_body)), strlen(json_body));
         FOTA_LOGI(tag, "Native POST status code: %d", http_code);

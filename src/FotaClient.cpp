@@ -8,6 +8,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <algorithm>
+#include <memory>
 
 namespace fota {
     static auto tag = "FotaClient";
@@ -19,7 +20,8 @@ namespace fota {
     }
 
     void fota_client::begin(const char *server_url, const char *hardware_model,
-                            const char *current_version, const char *auth_token, const char *device_id) {
+                            const char *current_version, const char *auth_token,
+                            const char *device_id, const char *nvs_partition) {
         if (server_url) {
             strncpy(server_url_, server_url, sizeof(server_url_) - 1);
             server_url_[sizeof(server_url_) - 1] = '\0';
@@ -33,7 +35,7 @@ namespace fota {
             current_version_[sizeof(current_version_) - 1] = '\0';
         }
 
-        pki_.load_from_nvs();
+        pki_.load_from_nvs(FOTA_NVS_SEC_NAMESPACE, nvs_partition);
 
         if (auth_token && auth_token[0] != '\0') set_auth_token(auth_token);
         if (device_id && device_id[0] != '\0') set_device_id(device_id);
@@ -208,6 +210,7 @@ namespace fota {
         char resp_buf[2048];
         if (const int code = get_http().get(url, resp_buf, sizeof(resp_buf)); code != HTTP_CODE_OK) {
             set_error("Fetch public key HTTP error: %d | Payload: %s", code, resp_buf);
+            active_http_ = nullptr; // Reset socket on network fault
             return types::fota_result::err_http;
         }
 
@@ -252,6 +255,7 @@ namespace fota {
 
         if (const int code = get_http().get(url, resp_buf.get(), 2048); code != HTTP_CODE_OK) {
             set_error("Check update HTTP failed with status code %d", code);
+            active_http_ = nullptr; // Force socket re-evaluation on timeout or drop
             return types::fota_result::err_http;
         }
 
@@ -326,6 +330,7 @@ namespace fota {
 
         if (!downloaded) {
             set_error("SD staging download failed or dropped prematurely");
+            active_http_ = nullptr;
             return types::fota_result::err_download;
         }
 
@@ -391,12 +396,14 @@ namespace fota {
                                                             fallback_client)) {
             set_error("Download stream opening failed with status code: %d", code);
             get_http().close_download_stream(http);
+            active_http_ = nullptr;
             return types::fota_result::err_download;
         }
 
         if (!stream) {
             set_error("Download stream returned null stream pointer!");
             get_http().close_download_stream(http);
+            active_http_ = nullptr;
             return types::fota_result::err_download;
         }
 
@@ -445,13 +452,14 @@ namespace fota {
                 writer.abort();
                 mbedtls_platform_zeroize(chunk, sizeof(chunk));
                 get_http().close_download_stream(http);
+                active_http_ = nullptr;
                 return types::fota_result::err_download;
             }
             delay(10);
 #if FOTA_WATCHDOG_FEED
-			yield();
+            yield();
 #endif
-		}
+        }
 
         mbedtls_platform_zeroize(chunk, sizeof(chunk));
         get_http().close_download_stream(http);

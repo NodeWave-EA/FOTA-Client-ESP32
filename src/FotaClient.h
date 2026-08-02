@@ -27,7 +27,8 @@ namespace fota {
                    const char *hardware_model = FOTA_HARDWARE_MODEL,
                    const char *current_version = FOTA_CURRENT_VERSION,
                    const char *auth_token = FOTA_AUTH_TOKEN,
-                   const char *device_id = FOTA_DEVICE_ID);
+                   const char *device_id = FOTA_DEVICE_ID,
+                   const char *nvs_partition = nullptr);
 
         // Primary Network Client Setters
         void set_primary_client(NetworkClient *client) { primary_http_.set_network_client(client); }
@@ -91,7 +92,7 @@ namespace fota {
         [[nodiscard]] types::fota_result perform_update();
 
         // Check Interval Controls
-        void set_check_interval(const uint32_t seconds) { check_interval_secs_ = seconds; }
+        void set_check_interval(const uint32_t seconds) { check_interval_secs_ = std::max<uint32_t>(seconds, 30); }
         [[nodiscard]] uint32_t get_check_interval() const { return check_interval_secs_; }
 
         // Watchdog & Periodic Worker
@@ -124,7 +125,6 @@ namespace fota {
 
         types::fota_result do_update();
 
-        // Modularized Update Execution Paths
 #if FOTA_USE_SD_TEMP
         types::fota_result process_sd_staged_update(const types::fota_manifest &manifest);
 #else

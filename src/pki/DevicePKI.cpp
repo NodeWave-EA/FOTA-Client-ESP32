@@ -17,13 +17,27 @@ namespace fota::pki {
         return err == ESP_OK;
     }
 
-    bool device_pki::load_from_nvs(const char *namespace_name) {
-        FOTA_LOGI(tag, "Attempting to load PKI credentials from NVS namespace: '%s'...", namespace_name);
+     bool device_pki::load_from_nvs(const char *namespace_name, const char *partition_name) {
+        FOTA_LOGI(tag, "Attempting to load PKI credentials from NVS namespace '%s' (Partition: %s)...",
+                  namespace_name, partition_name ? partition_name : "default");
 
         nvs_handle_t handle;
-        if (const esp_err_t err = nvs_open(namespace_name, NVS_READONLY, &handle); err != ESP_OK) {
-            FOTA_LOGW(tag, "Unable to open NVS namespace '%s' (Error: 0x%X - %s)",
-                      namespace_name, err, esp_err_to_name(err));
+        esp_err_t err;
+
+        if (partition_name != nullptr) {
+            err = nvs_open_from_partition(partition_name, namespace_name, NVS_READONLY, &handle);
+        } else {
+            err = nvs_open(namespace_name, NVS_READONLY, &handle);
+        }
+
+        if (err != ESP_OK) {
+            if (err == ESP_ERR_NVS_NOT_FOUND) {
+                FOTA_LOGI(tag, "NVS namespace '%s' not found. Device running unprovisioned/in-memory configuration.",
+                          namespace_name);
+            } else {
+                FOTA_LOGW(tag, "Unable to open NVS namespace '%s' (Error: 0x%X - %s)",
+                          namespace_name, err, esp_err_to_name(err));
+            }
             return false;
         }
 

@@ -14,8 +14,9 @@ namespace fota::pki {
 
         ~device_pki() = default;
 
-        // Load credentials from storage/NVS
-        bool load_from_nvs(const char *namespace_name = FOTA_NVS_SEC_NAMESPACE);
+        // Load credentials from NVS (supports default 'nvs' or custom partition)
+        bool load_from_nvs(const char *namespace_name = FOTA_NVS_SEC_NAMESPACE,
+                           const char *partition_name = nullptr);
 
         // Explicit setters
         void set_ca_cert(const char *ca_pem);
