@@ -42,7 +42,7 @@ namespace fota::watchdog {
 
     void health_watchdog::mark_healthy() {
         if (pending_) {
-            esp_ota_mark_app_valid_cancel_rollback();
+            if (esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) return;
             pending_ = false;
             deadline_ms_ = 0;
             FOTA_LOGI(tag, "Firmware marked healthy — rollback window cancelled successfully");
@@ -54,7 +54,7 @@ namespace fota::watchdog {
     void health_watchdog::tick() const {
 #if FOTA_HEALTH_TIMEOUT_MS > 0
         if (pending_) {
-            if (const uint32_t now = millis(); now >= deadline_ms_) {
+            if (const uint32_t now = millis(); static_cast<int32_t>(now - deadline_ms_) >= 0) {
                 FOTA_LOGE(tag, "Health watchdog EXPIRED! Triggering automatic firmware rollback and reboot...");
                 delay(100); // Allow logger to flush serial stream
                 esp_ota_mark_app_invalid_rollback_and_reboot();

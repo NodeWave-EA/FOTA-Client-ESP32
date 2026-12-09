@@ -9,6 +9,8 @@ namespace fota::storage {
         ota_writer() = default;
 
         ~ota_writer();
+        ota_writer(const ota_writer &) = delete;
+        ota_writer &operator=(const ota_writer &) = delete;
 
         bool begin(size_t image_size);
 

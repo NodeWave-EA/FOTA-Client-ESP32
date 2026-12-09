@@ -3,7 +3,8 @@
 #include "utils/FotaLogger.h"
 #include "storage/FotaOtaWriter.h"
 #include <ArduinoJson.h>
-#include <HTTPClient.h>
+#include <esp_system.h>
+#include <new>
 #include <mbedtls/platform_util.h>
 #include <cstdarg>
 #include <cstdio>
@@ -12,10 +13,22 @@
 
 namespace fota {
     static auto tag = "FotaClient";
+    constexpr int http_ok = 200;
+    static String query_value(const char *text) {
+        String encoded;
+        constexpr char hex[] = "0123456789ABCDEF";
+        for (const unsigned char *p = reinterpret_cast<const unsigned char *>(text); *p; ++p) {
+            if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+                (*p >= '0' && *p <= '9') || *p == '-' || *p == '_' || *p == '.' || *p == '~') encoded += static_cast<char>(*p);
+            else { encoded += '%'; encoded += hex[*p >> 4]; encoded += hex[*p & 15]; }
+        }
+        return encoded;
+    }
 
     fota_client::fota_client()
         : auth_(pki_),
           verifier_(pki_) {
+        set_check_interval(FOTA_CHECK_INTERVAL_SEC);
         reset_stats();
     }
 
@@ -34,6 +47,9 @@ namespace fota {
             strncpy(current_version_, current_version, sizeof(current_version_) - 1);
             current_version_[sizeof(current_version_) - 1] = '\0';
         }
+
+        primary_http_.set_auth_origin(server_url_);
+        fallback_http_.set_auth_origin(server_url_);
 
         pki_.load_from_nvs(FOTA_NVS_SEC_NAMESPACE, nvs_partition);
 
@@ -54,37 +70,13 @@ namespace fota {
     }
 
     void fota_client::set_auth_token(const char *token) {
-        if (token) {
-            strncpy(auth_token_, token, sizeof(auth_token_) - 1);
-            auth_token_[sizeof(auth_token_) - 1] = '\0';
-        } else {
-            auth_token_[0] = '\0';
-        }
         auth_.set_static_token(token);
-        primary_http_.set_auth_token(token);
-        fallback_http_.set_auth_token(token);
+        primary_http_.set_auth_token(auth_.get_static_token());
+        fallback_http_.set_auth_token(auth_.get_static_token());
     }
 
     void fota_client::set_device_id(const char *device_id) {
         auth_.set_device_id(device_id);
-    }
-
-    void fota_client::set_ca_cert(const char *pem) {
-        pki_.set_ca_cert(pem);
-        primary_http_.set_ca_cert(pem);
-        fallback_http_.set_ca_cert(pem);
-    }
-
-    void fota_client::set_client_cert(const char *pem) {
-        pki_.set_device_cert(pem);
-        primary_http_.set_client_cert(pem);
-        fallback_http_.set_client_cert(pem);
-    }
-
-    void fota_client::set_client_key(const char *pem) {
-        pki_.set_device_private_key(pem);
-        primary_http_.set_client_key(pem);
-        fallback_http_.set_client_key(pem);
     }
 
     void fota_client::set_public_key(const char *pem) {
@@ -92,6 +84,8 @@ namespace fota {
     }
 
     bool fota_client::select_active_network() {
+        primary_http_.set_auth_token(auth_.get_static_token());
+        fallback_http_.set_auth_token(auth_.get_static_token());
         if (!fallback_http_.is_configured()) {
             active_http_ = &primary_http_;
             return primary_http_.is_configured();
@@ -125,6 +119,8 @@ namespace fota {
     }
 
     net::fota_http_client &fota_client::get_http() {
+        primary_http_.set_auth_token(auth_.get_static_token());
+        fallback_http_.set_auth_token(auth_.get_static_token());
         if (active_http_) {
             return *active_http_;
         }
@@ -159,7 +155,7 @@ namespace fota {
         FOTA_LOGI(tag, "[STAGE TRANSITION] Stage: %s | Target Version: %s", stage, version ? version : "N/A");
 
         if (event_cb_) event_cb_(stage, version, err);
-        if (strcmp(stage, "CHECKING") != 0 && strcmp(stage, "NO_UPDATE") != 0) {
+        if (FOTA_REPORT_PROGRESS && strcmp(stage, "CHECKING") != 0 && strcmp(stage, "NO_UPDATE") != 0) {
             (void) report_progress(version, stage, (err[0] != '\0') ? err : nullptr);
         }
     }
@@ -179,7 +175,7 @@ namespace fota {
     void fota_client::tick() {
         watchdog_.tick();
 
-        if (check_interval_secs_ > 0 && !is_updating()) {
+        if (check_interval_secs_ > 0 && !is_updating() && state_ != types::fota_state::done) {
             const uint32_t now = millis();
 
             if (const uint32_t interval_ms = check_interval_secs_ * 1000;
@@ -207,15 +203,16 @@ namespace fota {
         emit_progress(types::fota_stage::fetching_pubkey, 0, 0, types::fota_result::ok);
         FOTA_LOGD(tag, "Fetching public key from endpoint: %s", url);
 
-        char resp_buf[2048];
-        if (const int code = get_http().get(url, resp_buf, sizeof(resp_buf)); code != HTTP_CODE_OK) {
-            set_error("Fetch public key HTTP error: %d | Payload: %s", code, resp_buf);
+        const auto resp_buf = std::unique_ptr<char[]>(new (std::nothrow) char[FOTA_MAX_RESPONSE_SIZE]{});
+        if (!resp_buf) return types::fota_result::err_alloc;
+        if (const int code = get_http().get(url, resp_buf.get(), FOTA_MAX_RESPONSE_SIZE); code != http_ok) {
+            set_error("Fetch public key HTTP error: %d | Payload: %s", code, resp_buf.get());
             active_http_ = nullptr; // Reset socket on network fault
             return types::fota_result::err_http;
         }
 
         JsonDocument doc;
-        if (deserializeJson(doc, resp_buf)) {
+        if (deserializeJson(doc, resp_buf.get())) {
             set_error("Failed to parse public key JSON response payload");
             return types::fota_result::err_json;
         }
@@ -226,6 +223,10 @@ namespace fota {
             return types::fota_result::err_pubkey;
         }
 
+        if (expected_key_id && strcmp(expected_key_id, doc["key_id"] | (doc["public_key_id"] | "")) != 0) {
+            set_error("Signing public key ID does not match manifest");
+            return types::fota_result::err_pubkey;
+        }
         FOTA_LOGI(tag, "Server public key successfully acquired");
         pki_.set_server_public_key(pem);
         return types::fota_result::ok;
@@ -240,8 +241,8 @@ namespace fota {
         const char *dev_id = auth_.get_device_id();
 
         const int url_len = snprintf(url, sizeof(url), "%s%s?hardware=%s&version=%s%s%s",
-                                     server_url_, FOTA_ENDPOINT_CHECK, hardware_model_, current_version_,
-                                     (dev_id[0] != '\0') ? "&device_id=" : "", dev_id);
+                                     server_url_, FOTA_ENDPOINT_CHECK, query_value(hardware_model_).c_str(), query_value(current_version_).c_str(),
+                                     (dev_id[0] != '\0') ? "&device_id=" : "", query_value(dev_id).c_str());
         if (url_len < 0 || static_cast<size_t>(url_len) >= sizeof(url)) {
             set_error("OTA check URL buffer overflow");
             return types::fota_result::err_http;
@@ -251,9 +252,11 @@ namespace fota {
         FOTA_LOGD(tag, "Checking update endpoint: %s", url);
 
         // Allocate buffer on HEAP instead of STACK to prevent stack overflow
-        const auto resp_buf = std::make_unique<char[]>(2048);
+        manifest = types::fota_manifest{};
+        const auto resp_buf = std::unique_ptr<char[]>(new (std::nothrow) char[FOTA_MAX_RESPONSE_SIZE]{});
+        if (!resp_buf) return types::fota_result::err_alloc;
 
-        if (const int code = get_http().get(url, resp_buf.get(), 2048); code != HTTP_CODE_OK) {
+        if (const int code = get_http().get(url, resp_buf.get(), FOTA_MAX_RESPONSE_SIZE); code != http_ok) {
             set_error("Check update HTTP failed with status code %d", code);
             active_http_ = nullptr; // Force socket re-evaluation on timeout or drop
             return types::fota_result::err_http;
@@ -265,22 +268,34 @@ namespace fota {
             return types::fota_result::err_json;
         }
 
-        manifest.update_available = doc["update_available"] | false;
-
-        strncpy(manifest.firmware_id, doc["firmware_id"] | "", sizeof(manifest.firmware_id) - 1);
-        strncpy(manifest.version, doc["version"] | "", sizeof(manifest.version) - 1);
-        strncpy(manifest.hardware_model, doc["hardware_model"] | "", sizeof(manifest.hardware_model) - 1);
-        strncpy(manifest.hash, doc["hash"] | "", sizeof(manifest.hash) - 1);
-        strncpy(manifest.hash_algorithm, doc["hash_algorithm"] | "SHA256", sizeof(manifest.hash_algorithm) - 1);
-        strncpy(manifest.signature, doc["signature"] | "", sizeof(manifest.signature) - 1);
-        strncpy(manifest.signature_algorithm, doc["signature_algorithm"] | "ECDSA_P256",
-                sizeof(manifest.signature_algorithm) - 1);
-        strncpy(manifest.public_key_id, doc["public_key_id"] | "", sizeof(manifest.public_key_id) - 1);
-        strncpy(manifest.download_url, doc["download_url"] | "", sizeof(manifest.download_url) - 1);
-        manifest.file_size = doc["file_size"] | 0u;
-        manifest.expires_in = doc["expires_in"] | 0u;
-        strncpy(manifest.changelog, doc["changelog"] | "", sizeof(manifest.changelog) - 1);
-        strncpy(manifest.campaign_id, doc["campaign_id"] | "", sizeof(manifest.campaign_id) - 1);
+        if (!doc.is<JsonObject>() || !doc["update_available"].is<bool>()) return types::fota_result::err_json;
+        manifest.update_available = doc["update_available"].as<bool>();
+        if (manifest.update_available) {
+            bool fields_valid = true;
+            const auto copy_field = [&doc, &fields_valid](const char *key, char *dest, size_t capacity, const char *fallback = "") {
+                const char *value = doc[key] | fallback;
+                if (strlen(value) >= capacity) { fields_valid = false; return; }
+                memcpy(dest, value, strlen(value) + 1);
+            };
+            copy_field("firmware_id", manifest.firmware_id, sizeof(manifest.firmware_id));
+            copy_field("version", manifest.version, sizeof(manifest.version));
+            copy_field("hardware_model", manifest.hardware_model, sizeof(manifest.hardware_model));
+            copy_field(doc["hash"].is<const char *>() ? "hash" : "checksum", manifest.hash, sizeof(manifest.hash));
+            copy_field("hash_algorithm", manifest.hash_algorithm, sizeof(manifest.hash_algorithm), "SHA256");
+            copy_field("signature", manifest.signature, sizeof(manifest.signature));
+            copy_field("signature_algorithm", manifest.signature_algorithm, sizeof(manifest.signature_algorithm), "ECDSA_P256");
+            copy_field("public_key_id", manifest.public_key_id, sizeof(manifest.public_key_id));
+            copy_field("download_url", manifest.download_url, sizeof(manifest.download_url));
+            copy_field("changelog", manifest.changelog, sizeof(manifest.changelog));
+            copy_field("campaign_id", manifest.campaign_id, sizeof(manifest.campaign_id));
+            if (!fields_valid || !doc["file_size"].is<uint32_t>()) return types::fota_result::err_json;
+            manifest.file_size = doc["file_size"].as<uint32_t>();
+            manifest.expires_in = doc["expires_in"] | 0u;
+            if (manifest.hardware_model[0] && strcmp(manifest.hardware_model, hardware_model_) != 0) {
+                set_error("Manifest hardware model does not match device");
+                return types::fota_result::err_json;
+            }
+        }
 
         if (doc["check_interval_seconds"].is<uint32_t>()) {
             manifest.check_interval_secs = doc["check_interval_seconds"].as<uint32_t>();
@@ -346,7 +361,7 @@ namespace fota {
             return types::fota_result::err_sha256;
         }
 
-        types::fota_result verify_res = verifier_.verify_firmware_image(hash32, manifest);
+        types::fota_result verify_res = verifier_.verify_firmware_image(hash32, manifest, verify_signature_);
         mbedtls_platform_zeroize(hash32, sizeof(hash32));
 
         if (verify_res != types::fota_result::ok) {
@@ -385,60 +400,61 @@ namespace fota {
 
         emit_progress(types::fota_stage::download_starting, 0, manifest.file_size, types::fota_result::ok);
 
-        HTTPClient http;
         Stream *stream = nullptr;
         int size = -1;
 
-        // Keep fallback_client scoped to method execution so its lifetime outlasts the streaming loop!
-        std::unique_ptr<NetworkClient> fallback_client;
-
-        if (int code = -1; !get_http().open_download_stream(manifest.download_url, code, size, stream, http,
-                                                            fallback_client)) {
+        if (int code = -1; !get_http().open_download_stream(manifest.download_url, code, size, stream, 0, manifest.file_size)) {
             set_error("Download stream opening failed with status code: %d", code);
-            get_http().close_download_stream(http);
+            get_http().close_download_stream();
             active_http_ = nullptr;
             return types::fota_result::err_download;
         }
 
         if (!stream) {
             set_error("Download stream returned null stream pointer!");
-            get_http().close_download_stream(http);
+            get_http().close_download_stream();
             active_http_ = nullptr;
             return types::fota_result::err_download;
         }
 
-        if (size <= 0 || static_cast<size_t>(size) > FOTA_MAX_FIRMWARE_SIZE) {
+        if (size <= 0 || static_cast<uint32_t>(size) != manifest.file_size || static_cast<size_t>(size) > FOTA_MAX_FIRMWARE_SIZE) {
             set_error("Invalid or excessive firmware image size: %d bytes", size);
-            get_http().close_download_stream(http);
+            get_http().close_download_stream();
             return types::fota_result::err_size;
         }
 
         crypto::sha256 sha;
-        uint8_t chunk[4096];
+        const auto chunk = std::unique_ptr<uint8_t[]>(new (std::nothrow) uint8_t[FOTA_HTTP_RX_BUFFER_SIZE]);
+        if (!chunk) {
+            get_http().close_download_stream();
+            return types::fota_result::err_alloc;
+        }
         storage::ota_writer writer;
 
         if (!writer.begin(size)) {
             set_error("OTA Flash initialization failed");
-            get_http().close_download_stream(http);
+            get_http().close_download_stream();
             return types::fota_result::err_flash;
         }
 
         size_t written = 0;
         uint32_t last_log_time = millis();
+        uint32_t last_data = millis();
 
         while (written < static_cast<size_t>(size)) {
             if (const int avail = stream->available(); avail > 0) {
-                const size_t to_read = std::min(static_cast<size_t>(avail), sizeof(chunk));
-                if (const size_t got = stream->readBytes(reinterpret_cast<char *>(chunk), to_read); got > 0) {
-                    sha.update(chunk, got);
-                    if (!writer.write(chunk, got)) {
+                const size_t to_read = std::min({static_cast<size_t>(avail), static_cast<size_t>(FOTA_HTTP_RX_BUFFER_SIZE), static_cast<size_t>(size) - written});
+                if (const size_t got = stream->readBytes(reinterpret_cast<char *>(chunk.get()), to_read); got > 0) {
+                    sha.update(chunk.get(), got);
+                    if (!writer.write(chunk.get(), got)) {
                         set_error("Flash write failed at offset %u", written);
                         writer.abort();
-                        mbedtls_platform_zeroize(chunk, sizeof(chunk));
-                        get_http().close_download_stream(http);
+                        mbedtls_platform_zeroize(chunk.get(), FOTA_HTTP_RX_BUFFER_SIZE);
+                        get_http().close_download_stream();
                         return types::fota_result::err_flash;
                     }
                     written += got;
+                    last_data = millis();
 
                     emit_progress(types::fota_stage::download_progress, written, size, types::fota_result::ok);
 
@@ -447,22 +463,22 @@ namespace fota {
                         FOTA_LOGI(tag, "Flash progress: %u / %d bytes (%u%%)", written, size, (written * 100) / size);
                     }
                 }
-            } else if (!get_http().is_download_connected(http)) {
+            } else if (millis() - last_data >= FOTA_DOWNLOAD_TIMEOUT_MS || !get_http().is_download_connected()) {
                 set_error("Stream connection dropped at %u / %d bytes", written, size);
                 writer.abort();
-                mbedtls_platform_zeroize(chunk, sizeof(chunk));
-                get_http().close_download_stream(http);
+                mbedtls_platform_zeroize(chunk.get(), FOTA_HTTP_RX_BUFFER_SIZE);
+                get_http().close_download_stream();
                 active_http_ = nullptr;
                 return types::fota_result::err_download;
             }
-            delay(10);
+            delay(1);
 #if FOTA_WATCHDOG_FEED
             yield();
 #endif
         }
 
-        mbedtls_platform_zeroize(chunk, sizeof(chunk));
-        get_http().close_download_stream(http);
+        mbedtls_platform_zeroize(chunk.get(), FOTA_HTTP_RX_BUFFER_SIZE);
+        get_http().close_download_stream();
 
         emit("VERIFYING", manifest.version);
         emit_progress(types::fota_stage::verifying_integrity, size, size, types::fota_result::ok);
@@ -470,7 +486,7 @@ namespace fota {
         uint8_t hash32[crypto::k_sha256_digest_len];
         sha.finish(hash32);
 
-        types::fota_result verify_result = verifier_.verify_firmware_image(hash32, manifest);
+        types::fota_result verify_result = verifier_.verify_firmware_image(hash32, manifest, verify_signature_);
         mbedtls_platform_zeroize(hash32, sizeof(hash32));
 
         if (verify_result != types::fota_result::ok) {
@@ -521,8 +537,22 @@ namespace fota {
             return types::fota_result::no_update;
         }
 
+        if (verify_signature_ && manifest.signature[0] == '\0') {
+            set_error("Manifest has no required firmware signature");
+            return types::fota_result::err_signature;
+        }
+        if (verify_signature_ && strcmp(manifest.signature_algorithm, "ECDSA_P256") != 0 &&
+            strcmp(manifest.signature_algorithm, "RSA_SHA256") != 0) {
+            set_error("Unsupported firmware signature algorithm");
+            return types::fota_result::err_algo;
+        }
         if (verify_signature_ && auto_fetch_public_key_ && !pki_.has_server_public_key()) {
-            (void) fetch_public_key(manifest.public_key_id[0] != '\0' ? manifest.public_key_id : nullptr);
+            res = fetch_public_key(manifest.public_key_id[0] != '\0' ? manifest.public_key_id : nullptr);
+            if (res != types::fota_result::ok) return res;
+        }
+        if (verify_signature_ && !pki_.has_server_public_key()) {
+            set_error("Firmware signing key is not configured");
+            return types::fota_result::err_pubkey;
         }
 
         emit("DOWNLOADING", manifest.version);
@@ -547,8 +577,12 @@ namespace fota {
     }
 
     types::fota_result fota_client::perform_update() {
+        if (updating_ || state_ == types::fota_state::done) return types::fota_result::err_busy;
+        if (watchdog_.is_pending()) return types::fota_result::err_rollback;
+        updating_ = true;
+        last_error_[0] = '\0';
         auto res = types::fota_result::err_http;
-        for (uint8_t i = 0; i <= retry_count_; ++i) {
+        for (uint16_t i = 0; i <= retry_count_; ++i) {
             if (i > 0) {
                 FOTA_LOGI(tag, "Retry attempt %u of %u waiting %u ms...", i, retry_count_, retry_delay_ms_);
                 delay(retry_delay_ms_);
@@ -580,6 +614,7 @@ namespace fota {
             stats_.fail_count++;
         }
 
+        updating_ = false;
         return res;
     }
 
@@ -588,6 +623,7 @@ namespace fota {
         const char *dev_id = auth_.get_device_id();
         if (dev_id[0] == '\0') return types::fota_result::ok;
 
+        if (!FOTA_REPORT_PROGRESS) return types::fota_result::ok;
         char url[512], body[512];
         if (const int url_len = snprintf(url, sizeof(url), "%s%s", server_url_, FOTA_ENDPOINT_PROGRESS);
             url_len < 0 || static_cast<size_t>(url_len) >= sizeof(url)) {
@@ -595,16 +631,14 @@ namespace fota {
             return types::fota_result::err_http;
         }
 
-        const int body_len = snprintf(body, sizeof(body),
-                                      R"({"device_id":"%s","target_version":"%s","status":"%s"})",
-                                      dev_id, target_version ? target_version : "", status ? status : "");
-        if (body_len < 0 || static_cast<size_t>(body_len) >= sizeof(body)) {
-            set_error("Progress report JSON body overflow");
-            return types::fota_result::err_json;
-        }
-
-        FOTA_LOGD(tag, "Sending progress report to %s | Payload: %s", url, body);
-        get_http().post(url, body, nullptr, 0);
-        return types::fota_result::ok;
+        JsonDocument doc;
+        doc["device_id"] = dev_id;
+        doc["target_version"] = target_version ? target_version : "";
+        doc["status"] = status ? status : "";
+        if (error_msg && *error_msg) doc["error_message"] = error_msg;
+        if (measureJson(doc) >= sizeof(body)) return types::fota_result::err_json;
+        serializeJson(doc, body, sizeof(body));
+        const int code = get_http().post(url, body, nullptr, 0);
+        return code >= 200 && code < 300 ? types::fota_result::ok : types::fota_result::err_progress;
     }
 } // namespace fota

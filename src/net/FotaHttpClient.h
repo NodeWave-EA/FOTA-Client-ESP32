@@ -2,68 +2,48 @@
 
 #include <Arduino.h>
 #include <Client.h>
-#include <NetworkClient.h>
-#include <HTTPClient.h>
 #include <memory>
 #include "config/FotaConfig.h"
 
 namespace fota::net {
+    // Borrows the application's TLS-capable Client. Never creates or configures a transport.
+    // One request at a time; the client must outlive this object.
     class fota_http_client {
     public:
         fota_http_client();
+        ~fota_http_client();
+        fota_http_client(const fota_http_client &) = delete;
+        fota_http_client &operator=(const fota_http_client &) = delete;
 
-        ~fota_http_client() = default;
-
-        [[nodiscard]] bool is_configured() const { return net_client_ != nullptr || arduino_client_ != nullptr; }
-
-        void set_network_client(NetworkClient *client);
-
-        void set_network_client(NetworkClient &client) { set_network_client(&client); }
-
+        bool is_configured() const { return client_ != nullptr; }
         void set_network_client(Client *client);
-
         void set_network_client(Client &client) { set_network_client(&client); }
 
-        void set_ca_cert(const char *pem);
+        // The token is borrowed and must remain valid until replaced or cleared.
+        void set_auth_token(const char *token) { auth_token_ = token; }
+        void set_auth_origin(const char *url) { auth_origin_ = url; }
 
-        void set_client_cert(const char *pem);
-
-        void set_client_key(const char *pem);
-
-        void set_auth_token(const char *token);
-
-        bool add_auth_header(HTTPClient &http);
-
-        bool begin(HTTPClient &http, const char *url, std::unique_ptr<NetworkClient> &fallback_client) const;
-
-        int get(const char *url, char *resp_buf, size_t resp_buf_len, uint32_t timeout_ms = FOTA_HTTP_TIMEOUT_MS);
-
-        int post(const char *url, const char *json_body, char *resp_buf, size_t resp_buf_len,
+        int get(const char *url, char *buffer, size_t capacity, uint32_t timeout_ms = FOTA_HTTP_TIMEOUT_MS);
+        int post(const char *url, const char *body, char *buffer, size_t capacity,
                  uint32_t timeout_ms = FOTA_HTTP_TIMEOUT_MS);
 
-        // Supports HTTP Range requests with cross-domain redirect header preservation
-        bool open_download_stream(const char *url, int &http_code, int &content_size, Stream *&stream,
-                                  HTTPClient &http_out, std::unique_ptr<NetworkClient> &fallback_client,
-                                  size_t resume_offset = 0);
-
-        [[nodiscard]] bool is_download_connected(HTTPClient &http_out) const;
-
-        void close_download_stream(HTTPClient &http_out) const;
+        // Firmware responses require Content-Length and identity encoding. Range responses
+        // must describe exactly the requested suffix. Stream remains valid until close.
+        bool open_download_stream(const char *url, int &code, int &content_size, Stream *&stream,
+                                  size_t resume_offset = 0, size_t expected_total_size = 0);
+        bool is_download_connected() const;
+        void close_download_stream();
 
     private:
-        void configure_secure_client(class NetworkClientSecure &client) const;
+        struct session;
+        int request(const char *method, const char *url, const char *body,
+                    char *buffer, size_t capacity, uint32_t timeout_ms);
+        int open(const char *method, const char *url, const char *body,
+                 uint32_t timeout_ms, size_t resume_offset, bool redirects);
 
-        bool begin_native(HTTPClient &http, const char *url, std::unique_ptr<NetworkClient> &fallback_client) const;
-
-        int raw_http_request(const char *method, const char *url, const char *json_body, char *resp_buf,
-                             size_t resp_buf_len, uint32_t timeout_ms);
-
-        NetworkClient *net_client_{nullptr};
-        Client *arduino_client_{nullptr};
-
-        const char *ca_cert_{nullptr};
-        const char *client_cert_{nullptr};
-        const char *client_key_{nullptr};
-        char auth_token_[512]{0};
+        Client *client_{nullptr};
+        const char *auth_token_{nullptr};
+        const char *auth_origin_{nullptr};
+        std::unique_ptr<session> session_;
     };
-} // namespace fota::net
+}

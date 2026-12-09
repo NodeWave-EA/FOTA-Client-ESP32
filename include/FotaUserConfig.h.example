@@ -1,49 +1,20 @@
 #pragma once
-
-#ifndef FOTA_CURRENT_VERSION
+// Copy to include/FotaUserConfig.h (keep credentials out of version control).
+#define WIFI_SSID "your-ssid"
+#define WIFI_PASS "your-password"
+#define FOTA_SERVER_URL "https://updates.example.com"
+#define FOTA_HARDWARE_MODEL "my-esp32-board"
 #define FOTA_CURRENT_VERSION "1.0.0"
-#endif
-
-#ifndef FOTA_DEVICE_ID
-#define FOTA_DEVICE_ID ""
-#endif
-
-#ifndef DEVICE_AUTH_DEVICE_ID
-#define DEVICE_AUTH_DEVICE_ID ""
-#endif
-
-#ifndef FOTA_HARDWARE_MODEL
-#define FOTA_HARDWARE_MODEL ""
-#endif
-
-#ifndef FOTA_AUTH_TOKEN
-#define FOTA_AUTH_TOKEN       ""
-#endif
-
-#ifndef FOTA_USER_ID
-#define DEVICE_AUTH_DEVICE_SECRET  ""
-#endif
-
-// ─────────────────────────────
-// Security Settings
-// ─────────────────────────────
-#ifndef FOTA_VERIFY_SIGNATURE
+#define FOTA_DEVICE_ID "device-001"
+#define FOTA_AUTH_TOKEN "your-token"
+#define FOTA_SERVER_CA_CERT R"PEM(-----BEGIN CERTIFICATE-----
+Replace with the root CA for your server.
+-----END CERTIFICATE-----
+)PEM"
+// Pin the firmware signing key, or fetch it over your authenticated TLS transport.
+// #define FOTA_SIGNING_PUBLIC_KEY R"PEM(...public key PEM...)PEM"
 #define FOTA_VERIFY_SIGNATURE 1
-#endif
-
-#ifndef FOTA_AUTO_FETCH_PUBLIC_KEY
 #define FOTA_AUTO_FETCH_PUBLIC_KEY 1
-#endif
-
-// Enable SD Card Temporary Offloading
-#ifndef FOTA_USE_SD_TEMP
-#define FOTA_USE_SD_TEMP          0
-#endif
-
-#ifndef FOTA_SD_TEMP_PATH
-#define FOTA_SD_TEMP_PATH        "/fota_tmp.bin"
-#endif
-
-#ifndef FOTA_REBOOT_ON_SUCCESS
-#define FOTA_REBOOT_ON_SUCCESS    1
-#endif
+#define FOTA_USE_SD_TEMP 0
+#define FOTA_HTTP_RX_BUFFER_SIZE 1024
+#define FOTA_REBOOT_ON_SUCCESS 1

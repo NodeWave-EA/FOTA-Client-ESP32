@@ -1,3 +1,5 @@
+#include "config/FotaConfig.h"
+#if FOTA_USE_SD_TEMP
 #include "storage/FotaSdStaging.h"
 #include "crypto/FotaCrypto.h"
 #include "utils/FotaLogger.h"
@@ -37,6 +39,10 @@ namespace fota::storage {
                                     const progress_fn &on_progress) const {
         size_t resume_offset = get_staged_size();
 
+#if !FOTA_RESUME_SD_DOWNLOAD
+        if (!clear_staged_file()) return false;
+        resume_offset = 0;
+#endif
         // Corrupted or oversized partial download recovery
         if (expected_total_size > 0 && resume_offset > expected_total_size) {
             FOTA_LOGW(tag, "Staged file size (%u) exceeds expected total (%u). Resetting staging file.",
@@ -67,21 +73,18 @@ namespace fota::storage {
         int http_code = -1;
         int content_size = -1;
         Stream *net_stream = nullptr;
-        HTTPClient http_native;
-        std::unique_ptr<NetworkClient> fallback_client;
 
-        const bool ok = client.open_download_stream(url, http_code, content_size, net_stream, http_native,
-                                                    fallback_client,
-                                                    resume_offset);
+        const bool ok = client.open_download_stream(url, http_code, content_size, net_stream, resume_offset, expected_total_size);
 
         if (!ok) {
+            client.close_download_stream();
             FOTA_LOGE(tag, "Download stream failed to open with status: %d", http_code);
             sd_file.close();
             return false;
         }
 
         // Server responded with 200 OK instead of 206 Partial Content (no Range support on remote server)
-        if (resume_offset > 0 && http_code == HTTP_CODE_OK) {
+        if (resume_offset > 0 && http_code == 200) {
             FOTA_LOGW(
                 tag,
                 "Server responded with 200 OK instead of 206 Partial Content (Range unsupported). Restarting download from byte 0...");
@@ -90,20 +93,21 @@ namespace fota::storage {
             sd_file = fs_.open(filepath_, FILE_WRITE);
             if (!sd_file) {
                 FOTA_LOGE(tag, "Failed to reopen SD file after reset");
-                client.close_download_stream(http_native);
+                client.close_download_stream();
                 return false;
             }
             resume_offset = 0;
         }
 
-        uint8_t buffer[4096];
+        uint8_t buffer[FOTA_HTTP_RX_BUFFER_SIZE];
         size_t total_staged = resume_offset;
         uint32_t last_log_time = millis();
         uint32_t last_flush_time = millis();
+        uint32_t last_data = millis();
 
         FOTA_LOGI(tag, "Streaming download payload directly to SD card staging area...");
 
-        while (client.is_download_connected(http_native) || net_stream->available()) {
+        while (client.is_download_connected() || net_stream->available()) {
             if (net_stream->available()) {
                 const size_t bytes_to_read = (expected_total_size > 0 && expected_total_size > total_staged)
                                                  ? std::min(sizeof(buffer), expected_total_size - total_staged)
@@ -114,10 +118,11 @@ namespace fota::storage {
                         FOTA_LOGE(tag, "SD write error at byte offset %u", static_cast<unsigned>(total_staged));
                         sd_file.close();
                         mbedtls_platform_zeroize(buffer, sizeof(buffer));
-                        client.close_download_stream(http_native);
+                        client.close_download_stream();
                         return false;
                     }
                     total_staged += read_bytes;
+                    last_data = millis();
 
                     if (on_progress) {
                         on_progress(total_staged, expected_total_size);
@@ -145,7 +150,8 @@ namespace fota::storage {
                     }
                 }
             } else {
-                delay(5);
+                if (millis() - last_data >= FOTA_DOWNLOAD_TIMEOUT_MS) break;
+                delay(1);
             }
 #if FOTA_WATCHDOG_FEED
             yield();
@@ -155,7 +161,7 @@ namespace fota::storage {
         sd_file.flush();
         sd_file.close();
         mbedtls_platform_zeroize(buffer, sizeof(buffer));
-        client.close_download_stream(http_native);
+        client.close_download_stream();
 
         FOTA_LOGI(tag, "Download stream finished. Stored binary on SD: %u bytes (%u KB)",
                   static_cast<unsigned>(total_staged), static_cast<unsigned>(total_staged / 1024));
@@ -183,7 +189,7 @@ namespace fota::storage {
 
         const size_t file_size = file.size();
         crypto::sha256 sha;
-        uint8_t buffer[4096];
+        uint8_t buffer[FOTA_HTTP_RX_BUFFER_SIZE];
         size_t processed = 0;
 
         FOTA_LOGI(tag, "Computing SHA256 digest over staged SD file (%u bytes)...",
@@ -237,7 +243,7 @@ namespace fota::storage {
             return false;
         }
 
-        uint8_t buffer[4096];
+        uint8_t buffer[FOTA_HTTP_RX_BUFFER_SIZE];
         size_t read_total = 0;
         uint32_t last_log_time = millis();
 
@@ -270,12 +276,15 @@ namespace fota::storage {
         sd_file.close();
         mbedtls_platform_zeroize(buffer, sizeof(buffer));
 
-        if (!writer.end()) {
+        if (read_total != total_size || !writer.end()) {
             FOTA_LOGE(tag, "Failed to finalize OTA partition write!");
             return false;
         }
 
         FOTA_LOGI(tag, "Flash update successfully completed! Cleaning up SD staging file...");
-        return clear_staged_file();
+        if (!clear_staged_file()) FOTA_LOGW(tag, "Image committed; staged file cleanup failed");
+        return true;
     }
 } // namespace fota::storage
+
+#endif

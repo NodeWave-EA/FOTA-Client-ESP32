@@ -1,7 +1,7 @@
 {
   "name": "FOTA-Client-ESP32",
   "version": "2.0.0",
-  "description": "Secure OTA firmware update client for ESP32. SHA-256 integrity + ECDSA/Ed25519/RSA signature verification, retry with back-off, lifecycle event callbacks, state machine, OTA rollback protection, watchdog safety.",
+  "description": "Streaming HTTPS firmware updates for Arduino-ESP32 using an application-owned Arduino Client, SHA-256 and ECDSA/RSA verification.",
   "keywords": [
     "ota",
     "fota",
@@ -12,7 +12,6 @@
     "security",
     "tls",
     "ecdsa",
-    "ed25519",
     "mbedtls",
     "nodewave"
   ],
@@ -40,22 +39,19 @@
     "include": [
       "src/**/*",
       "include/**/*",
-      "examples/**/*"
+      "examples/**/*",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/**/*",
+      "spec/**/*"
     ]
   },
   "frameworks": "arduino",
   "platforms": "espressif32",
-  "supportedChips": [
-    "esp32",
-    "esp32s2",
-    "esp32s3",
-    "esp32c3",
-    "esp32c6",
-    "esp32h2",
-    "esp32c2"
-  ],
+  "build": { "flags": "-std=gnu++17", "libLDFMode": "chain+" },
   "dependencies": {
-    "bblanchon/ArduinoJson": ">=7.4.3"
+    "arduino-libraries/ArduinoHttpClient": "^0.6.2",
+    "bblanchon/ArduinoJson": "^7.4.3"
   },
-  "examples": "examples/*/*.ino"
+  "examples": "examples/*/main.cpp"
 }
