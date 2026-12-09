@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Client.h>
-#include <NetworkClient.h>
+#include <algorithm>
 #include "config/FotaConfig.h"
 #include "types/FotaTypes.h"
 #include "pki/DevicePKI.h"
@@ -30,45 +30,26 @@ namespace fota {
                    const char *device_id = FOTA_DEVICE_ID,
                    const char *nvs_partition = nullptr);
 
-        // Primary Network Client Setters
-        void set_primary_client(NetworkClient *client) { primary_http_.set_network_client(client); }
-        void set_primary_client(NetworkClient &client) { primary_http_.set_network_client(&client); }
-        void set_primary_client(Client *client) { primary_http_.set_network_client(client); }
-        void set_primary_client(Client &client) { primary_http_.set_network_client(&client); }
+        explicit fota_client(Client &client) : fota_client() { set_network_client(client); }
+        fota_client(const fota_client &) = delete;
+        fota_client &operator=(const fota_client &) = delete;
 
-        // Fallback Network Client Setters
-        void set_fallback_client(NetworkClient *client) { fallback_http_.set_network_client(client); }
-        void set_fallback_client(NetworkClient &client) { fallback_http_.set_network_client(&client); }
-        void set_fallback_client(Client *client) { fallback_http_.set_network_client(client); }
-        void set_fallback_client(Client &client) { fallback_http_.set_network_client(&client); }
-
-        // Standard Single Client Setters
-        void set_network_client(NetworkClient *client) { set_primary_client(client); }
-        void set_network_client(NetworkClient &client) { set_primary_client(&client); }
+        // Clients are borrowed. Configure TLS and establish the network in the application.
+        void set_primary_client(Client *client) { primary_http_.set_network_client(client); active_http_ = nullptr; }
+        void set_primary_client(Client &client) { set_primary_client(&client); }
+        void set_fallback_client(Client *client) { fallback_http_.set_network_client(client); active_http_ = nullptr; }
+        void set_fallback_client(Client &client) { set_fallback_client(&client); }
         void set_network_client(Client *client) { set_primary_client(client); }
         void set_network_client(Client &client) { set_primary_client(&client); }
-
-        // Dual Network Client Setters
-        void set_network_clients(NetworkClient *primary, NetworkClient *fallback = nullptr) {
-            set_primary_client(primary);
-            if (fallback) set_fallback_client(fallback);
-        }
-
         void set_network_clients(Client *primary, Client *fallback = nullptr) {
             set_primary_client(primary);
-            if (fallback) set_fallback_client(fallback);
+            set_fallback_client(fallback);
         }
 
         // Configuration & Credentials Forwarders
         void set_auth_token(const char *token);
 
         void set_device_id(const char *device_id);
-
-        void set_ca_cert(const char *pem);
-
-        void set_client_cert(const char *pem);
-
-        void set_client_key(const char *pem);
 
         void set_public_key(const char *pem);
 
@@ -92,7 +73,10 @@ namespace fota {
         [[nodiscard]] types::fota_result perform_update();
 
         // Check Interval Controls
-        void set_check_interval(const uint32_t seconds) { check_interval_secs_ = std::max<uint32_t>(seconds, 30); }
+        void set_check_interval(const uint32_t seconds) {
+            check_interval_secs_ = seconds == 0 ? 0 :
+                std::min<uint32_t>(std::max<uint32_t>(seconds, 30), UINT32_MAX / 1000);
+        }
         [[nodiscard]] uint32_t get_check_interval() const { return check_interval_secs_; }
 
         // Watchdog & Periodic Worker
@@ -106,7 +90,7 @@ namespace fota {
         [[nodiscard]] types::fota_state get_state() const { return state_; }
 
         [[nodiscard]] bool is_updating() const {
-            return state_ > types::fota_state::idle && state_ < types::fota_state::done;
+            return updating_;
         }
 
         [[nodiscard]] const types::fota_stats &get_stats() const { return stats_; }
@@ -140,7 +124,6 @@ namespace fota {
         char server_url_[256]{0};
         char hardware_model_[64]{0};
         char current_version_[32]{0};
-        char auth_token_[128]{0};
         char last_error_[128]{0};
 
         uint32_t check_interval_secs_{FOTA_CHECK_INTERVAL_SEC};
@@ -154,6 +137,7 @@ namespace fota {
         bool verify_signature_{FOTA_VERIFY_SIGNATURE != 0};
         bool auto_fetch_public_key_{FOTA_AUTO_FETCH_PUBLIC_KEY != 0};
 
+        bool updating_{false};
         types::fota_state state_{types::fota_state::idle};
         types::fota_stats stats_;
 

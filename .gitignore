@@ -3,14 +3,3 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
-
-# Per-project user config files may contain credentials — never commit them.
-# Commit FotaUserConfig.h.example instead.
-**/FotaUserConfig.h
-**/*.tar.gz
-
-.idea/
-
-openapi.json
-
-src/main.cpp

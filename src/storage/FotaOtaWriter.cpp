@@ -13,6 +13,7 @@ namespace fota::storage {
     }
 
     bool ota_writer::begin(const size_t image_size) {
+        if (is_writing_ || image_size == 0) return false;
         FOTA_LOGI(tag, "Initializing flash memory partition for OTA update...");
 
         update_part_ = esp_ota_get_next_update_partition(nullptr);
@@ -50,7 +51,7 @@ namespace fota::storage {
     }
 
     bool ota_writer::write(const uint8_t *data, const size_t len) {
-        if (!is_writing_) {
+        if (!is_writing_ || !data || len > total_size_ - written_bytes_) {
             FOTA_LOGE(tag, "Flash write attempted while OTA writer is inactive!");
             return false;
         }
@@ -80,7 +81,7 @@ namespace fota::storage {
     }
 
     bool ota_writer::end() {
-        if (!is_writing_) {
+        if (!is_writing_ || written_bytes_ != total_size_) {
             FOTA_LOGE(tag, "Finalize end attempted while OTA writer is inactive!");
             return false;
         }

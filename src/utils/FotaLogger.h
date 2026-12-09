@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "config/FotaConfig.h"
 #include <cstdarg>
 
 namespace fota::log {
@@ -32,7 +33,7 @@ namespace fota::log {
     private:
         fota_logger() = default;
 
-        level current_level_ = level::verbose;
+        level current_level_ = static_cast<level>(FOTA_LOG_LEVEL);
         bool use_colors_ = true;
         bool show_delta_ = true;
         bool show_timestamp_ = true;
@@ -41,9 +42,29 @@ namespace fota::log {
     };
 } // namespace fota::log
 
-// --- Convenient Logging Macros ---
-#define FOTA_LOGE(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::error,   tag, fmt, ##__VA_ARGS__)
-#define FOTA_LOGW(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::warn,    tag, fmt, ##__VA_ARGS__)
-#define FOTA_LOGI(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::info,    tag, fmt, ##__VA_ARGS__)
-#define FOTA_LOGD(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::debug,   tag, fmt, ##__VA_ARGS__)
+// Compile out disabled messages, including their format strings and arguments.
+#if FOTA_LOG_LEVEL != 5 && FOTA_LOG_LEVEL >= 0
+#define FOTA_LOGE(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::error, tag, fmt, ##__VA_ARGS__)
+#else
+#define FOTA_LOGE(...) ((void)0)
+#endif
+#if FOTA_LOG_LEVEL != 5 && FOTA_LOG_LEVEL >= 1
+#define FOTA_LOGW(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::warn, tag, fmt, ##__VA_ARGS__)
+#else
+#define FOTA_LOGW(...) ((void)0)
+#endif
+#if FOTA_LOG_LEVEL != 5 && FOTA_LOG_LEVEL >= 2
+#define FOTA_LOGI(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::info, tag, fmt, ##__VA_ARGS__)
+#else
+#define FOTA_LOGI(...) ((void)0)
+#endif
+#if FOTA_LOG_LEVEL != 5 && FOTA_LOG_LEVEL >= 3
+#define FOTA_LOGD(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::debug, tag, fmt, ##__VA_ARGS__)
+#else
+#define FOTA_LOGD(...) ((void)0)
+#endif
+#if FOTA_LOG_LEVEL != 5 && FOTA_LOG_LEVEL >= 4
 #define FOTA_LOGV(tag, fmt, ...) ::fota::log::fota_logger::instance().log(::fota::log::level::verbose, tag, fmt, ##__VA_ARGS__)
+#else
+#define FOTA_LOGV(...) ((void)0)
+#endif

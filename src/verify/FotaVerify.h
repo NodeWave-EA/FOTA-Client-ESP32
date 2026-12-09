@@ -27,7 +27,7 @@ namespace fota::verify {
          * @brief Verifies SHA-256 digest and digital signature against configured PKI.
          */
         types::fota_result verify_firmware_image(const uint8_t sha256_digest[32],
-                                                 const types::fota_manifest &manifest) const;
+                                                 const types::fota_manifest &manifest, bool require_signature = FOTA_VERIFY_SIGNATURE) const;
 
     private:
         const pki::device_pki &pki_;

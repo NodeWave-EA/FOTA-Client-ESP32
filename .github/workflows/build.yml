@@ -1,0 +1,28 @@
+name: Build and test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  esp32:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [az-delivery-devkit-v4, esp32-generic-client, esp32-s3, esp32-c3, esp32-sd, esp32-clients, esp32-pioarduino, esp32-generic-client-idf5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install platformio==6.2.0
+      - run: pio run -e ${{ matrix.environment }}
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install platformio==6.2.0
+      - run: pio pkg install -e az-delivery-devkit-v4
+      - run: python3 tests/host/run.py

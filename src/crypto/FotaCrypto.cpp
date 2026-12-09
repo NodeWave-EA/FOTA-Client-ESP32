@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <mbedtls/base64.h>
+#include <mbedtls/version.h>
 #include <mbedtls/md.h>
 #include <mbedtls/pk.h>
 #include <mbedtls/platform_util.h>
@@ -13,7 +14,11 @@ namespace fota::crypto {
 
     sha256::sha256() {
         mbedtls_sha256_init(&ctx_);
+        #if MBEDTLS_VERSION_MAJOR >= 3
         mbedtls_sha256_starts(&ctx_, 0);
+#else
+        mbedtls_sha256_starts_ret(&ctx_, 0);
+#endif
     }
 
     sha256::~sha256() {
@@ -22,13 +27,21 @@ namespace fota::crypto {
 
     void sha256::update(const uint8_t *data, const size_t len) {
         if (data && len > 0) {
-            mbedtls_sha256_update(&ctx_, data, len);
+            #if MBEDTLS_VERSION_MAJOR >= 3
+        mbedtls_sha256_update(&ctx_, data, len);
+#else
+        mbedtls_sha256_update_ret(&ctx_, data, len);
+#endif
         }
     }
 
     void sha256::finish(uint8_t digest[k_sha256_digest_len]) {
         if (digest) {
-            mbedtls_sha256_finish(&ctx_, digest);
+            #if MBEDTLS_VERSION_MAJOR >= 3
+        mbedtls_sha256_finish(&ctx_, digest);
+#else
+        mbedtls_sha256_finish_ret(&ctx_, digest);
+#endif
         }
     }
 
@@ -122,6 +135,23 @@ namespace fota::crypto {
             return ret;
         }
 
+        const bool ecdsa = strcmp(algorithm, "ECDSA_P256") == 0;
+        const bool rsa = strcmp(algorithm, "RSA_SHA256") == 0;
+        bool matching_key = (rsa && mbedtls_pk_can_do(&pk, MBEDTLS_PK_RSA)) ||
+                            (ecdsa && mbedtls_pk_can_do(&pk, MBEDTLS_PK_ECDSA));
+        if (matching_key && ecdsa) {
+#if MBEDTLS_VERSION_MAJOR >= 3
+            matching_key = mbedtls_pk_ec(pk)->MBEDTLS_PRIVATE(grp).id == MBEDTLS_ECP_DP_SECP256R1;
+#else
+            matching_key = mbedtls_pk_ec(pk)->grp.id == MBEDTLS_ECP_DP_SECP256R1;
+#endif
+        }
+        if (!matching_key) {
+            mbedtls_pk_free(&pk);
+            mbedtls_platform_zeroize(sig, sizeof(sig));
+            return -1;
+        }
+
         // Double Hash calculation for platform compatibility
         uint8_t verify_hash[k_sha256_digest_len];
         sha256 sha;
@@ -138,18 +168,6 @@ namespace fota::crypto {
             } else {
                 FOTA_LOGE(tag, "%s signature verification failed: -0x%04X", algorithm, -ret);
             }
-        } else if (strcmp(algorithm, "ED25519") == 0) {
-#if defined(MBEDTLS_PK_ED25519)
-            ret = mbedtls_pk_verify(&pk, MBEDTLS_MD_NONE, hash32, k_sha256_digest_len, sig, sig_len);
-            if (ret == 0) {
-                FOTA_LOGI(tag, "ED25519 signature verified successfully");
-                result = 0;
-            } else {
-                FOTA_LOGE(tag, "ED25519 signature verification failed: -0x%04X", -ret);
-            }
-#else
-            FOTA_LOGE(tag, "ED25519 is not supported by this build configuration");
-#endif
         } else {
             FOTA_LOGE(tag, "Unsupported signature algorithm: %s", algorithm);
         }

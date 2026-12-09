@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodewave.net/fota/manifest.schema.json",
+  "title": "Current FOTA manifest wire shape",
+  "description": "Default image size bound. Signature is optional in the wire format but required by the default client policy. The client version parser additionally bounds components to uint32.",
+  "type": "object",
+  "required": [
+    "update_available"
+  ],
+  "properties": {
+    "update_available": {
+      "type": "boolean"
+    },
+    "version": {
+      "type": "string",
+      "maxLength": 31,
+      "pattern": "^[vV]?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "hardware_model": {
+      "type": "string",
+      "maxLength": 63
+    },
+    "file_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4194304
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "checksum": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "hash_algorithm": {
+      "const": "SHA256"
+    },
+    "download_url": {
+      "type": "string",
+      "maxLength": 1023,
+      "pattern": "^https://"
+    },
+    "signature": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 511
+    },
+    "signature_algorithm": {
+      "enum": [
+        "ECDSA_P256",
+        "RSA_SHA256"
+      ]
+    },
+    "public_key_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 16
+    },
+    "firmware_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 36
+    },
+    "campaign_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 36
+    },
+    "changelog": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 511
+    },
+    "expires_in": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "check_interval_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "check_interval_secs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    }
+  },
+  "if": {
+    "properties": {
+      "update_available": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "version",
+      "file_size",
+      "download_url"
+    ],
+    "anyOf": [
+      {
+        "required": [
+          "hash"
+        ]
+      },
+      {
+        "required": [
+          "checksum"
+        ]
+      }
+    ]
+  }
+}

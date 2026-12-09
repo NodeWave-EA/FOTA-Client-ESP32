@@ -1,5 +1,7 @@
 #pragma once
 
+#include "config/FotaConfig.h"
+#if FOTA_USE_SD_TEMP
 #include <FS.h>
 #include <SD.h>
 #include <functional>
@@ -47,3 +49,5 @@ namespace fota::storage {
         const char *filepath_;
     };
 } // namespace fota::storage
+
+#endif

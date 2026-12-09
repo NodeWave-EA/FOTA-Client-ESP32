@@ -16,9 +16,7 @@
 #endif
 #endif
 
-// ════════════════════════════════════════════════════════════════════════════
 // SERVER & API ENDPOINT ROUTES
-// ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_SERVER_URL
 /** Base URL of the FOTA backend — no trailing slash. */
@@ -50,25 +48,7 @@
 #define FOTA_ENDPOINT_PROGRESS FOTA_API_PREFIX "/ota/device/progress"
 #endif
 
-#ifndef FOTA_ENDPOINT_AUTHENTICATE
-/** Device authentication / token exchange endpoint (POST /api/v1/devices/authenticate) */
-#define FOTA_ENDPOINT_AUTHENTICATE FOTA_API_PREFIX "/devices/authenticate"
-#endif
-
-#ifndef FOTA_ENDPOINT_CA_CERT
-/** Platform PKI Root CA cert endpoint (GET /api/v1/pki/ca) */
-#define FOTA_ENDPOINT_CA_CERT FOTA_API_PREFIX "/pki/ca"
-#endif
-
-// --- Filesystem OTA (FSOTA) Routes ---
-#ifndef FSOTA_ENDPOINT_CHECK
-/** Filesystem update check endpoint (GET /api/v1/filesystem/check) */
-#define FSOTA_ENDPOINT_CHECK FOTA_API_PREFIX "/filesystem/check"
-#endif
-
-// ════════════════════════════════════════════════════════════════════════════
 // DEVICE IDENTITY & METADATA
-// ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_HARDWARE_MODEL
 #define FOTA_HARDWARE_MODEL ""
@@ -82,12 +62,10 @@
 #define FOTA_DEVICE_ID ""
 #endif
 
-// ════════════════════════════════════════════════════════════════════════════
 // AUTHENTICATION & SECURITY (DevicePKI / DeviceAuth)
-// ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_AUTH_TOKEN
-/** Static Bearer API Token or JWT. Leave empty if using dynamic DeviceAuth JWTs. */
+/** Application-managed Bearer token (including backend-issued JWTs). */
 #define FOTA_AUTH_TOKEN ""
 #endif
 
@@ -101,17 +79,11 @@
 #endif
 
 #ifndef FOTA_SERVER_CA_CERT
-/** PEM Root CA Certificate string for server verification (nullptr = skip TLS verify). */
+/** Application TLS trust anchor. The application must configure its Client. */
 #define FOTA_SERVER_CA_CERT nullptr
 #endif
 
-// ════════════════════════════════════════════════════════════════════════════
 // FIRMWARE VERIFICATION & SECURITY
-// ════════════════════════════════════════════════════════════════════════════
-
-#ifndef FOTA_VERIFY_SHA256
-#define FOTA_VERIFY_SHA256 1
-#endif
 
 #ifndef FOTA_VERIFY_SIGNATURE
 #define FOTA_VERIFY_SIGNATURE 1
@@ -129,16 +101,10 @@
 #define FOTA_AUTO_FETCH_PUBLIC_KEY 1
 #endif
 
-// ════════════════════════════════════════════════════════════════════════════
 // NETWORKING, TIMEOUTS & BUFFERS
-// ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_HTTP_TIMEOUT_MS
 #define FOTA_HTTP_TIMEOUT_MS 5000 // 5000ms
-#endif
-
-#ifndef FOTA_CONNECT_TIMEOUT_MS
-#define FOTA_CONNECT_TIMEOUT_MS 10000
 #endif
 
 #ifndef FOTA_DOWNLOAD_TIMEOUT_MS
@@ -151,7 +117,7 @@
 
 #ifndef FOTA_HTTP_RX_BUFFER_SIZE
 /** RX Stream buffer allocation size for HTTP download chunks. */
-#define FOTA_HTTP_RX_BUFFER_SIZE 4096
+#define FOTA_HTTP_RX_BUFFER_SIZE 1024
 #endif
 
 #ifndef FOTA_RETRY_COUNT
@@ -162,17 +128,11 @@
 #define FOTA_RETRY_DELAY_MS 5000
 #endif
 
-#ifndef FOTA_WIFI_RECONNECT_TIMEOUT_MS
-#define FOTA_WIFI_RECONNECT_TIMEOUT_MS 30000
-#endif
-
 #ifndef FOTA_USER_AGENT
 #define FOTA_USER_AGENT "FotaClient-ESP32/2.0.0"
 #endif
 
-// ════════════════════════════════════════════════════════════════════════════
 // SYSTEM BEHAVIOUR & HEALTH WATCHDOG
-// ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_REBOOT_ON_SUCCESS
 #define FOTA_REBOOT_ON_SUCCESS 1
@@ -187,7 +147,7 @@
 #endif
 
 #ifndef FOTA_HEALTH_TIMEOUT_MS
-#define FOTA_HEALTH_TIMEOUT_MS 5
+#define FOTA_HEALTH_TIMEOUT_MS 60000
 #endif
 
 #ifndef FOTA_REPORT_PROGRESS
@@ -198,18 +158,14 @@
 #define FOTA_CHECK_INTERVAL_SEC 3600
 #endif
 
-// ════════════════════════════════════════════════════════════════════════════
 // LOGGING
-// ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_LOG_LEVEL
-/** Log verbosity: 0: NONE, 1: ERROR, 2: WARN, 3: INFO, 4: DEBUG, 5: VERBOSE */
-#define FOTA_LOG_LEVEL 3
+/** Log verbosity: 0: ERROR, 1: WARN, 2: INFO, 3: DEBUG, 4: VERBOSE, 5: NONE */
+#define FOTA_LOG_LEVEL 2
 #endif
 
-// ════════════════════════════════════════════════════════════════════════════
 // SD CARD TEMP STORAGE (Optional Offloading)
-// ════════════════════════════════════════════════════════════════════════════
 
 #ifndef FOTA_USE_SD_TEMP
 #define FOTA_USE_SD_TEMP 0
@@ -223,38 +179,19 @@
 #define FOTA_RESUME_SD_DOWNLOAD 1
 #endif
 
-// ════════════════════════════════════════════════════════════════════════════
-// FILESYSTEM OTA CONFIGURATION (FSOTA)
-// ════════════════════════════════════════════════════════════════════════════
-
-#ifndef FSOTA_SERVER_URL
-#define FSOTA_SERVER_URL FOTA_SERVER_URL
+#ifndef FOTA_MAX_URL_LENGTH
+#define FOTA_MAX_URL_LENGTH 1536
 #endif
-
-#ifndef FSOTA_CURRENT_FS_VERSION
-#define FSOTA_CURRENT_FS_VERSION "0.0.0"
+#ifndef FOTA_MAX_HEADER_BYTES
+#define FOTA_MAX_HEADER_BYTES 8192
 #endif
-
-#ifndef FSOTA_FS_TYPE
-#define FSOTA_FS_TYPE "LITTLEFS"
+#ifndef FOTA_MAX_REDIRECTS
+#define FOTA_MAX_REDIRECTS 5
 #endif
-
-#ifndef FSOTA_PARTITION_LABEL
-#define FSOTA_PARTITION_LABEL "spiffs"
+#ifndef FOTA_MAX_RESPONSE_SIZE
+#define FOTA_MAX_RESPONSE_SIZE 4096
 #endif
-
-#ifndef FSOTA_VERIFY_SHA256
-#define FSOTA_VERIFY_SHA256 1
+#ifndef FOTA_MAX_PEM_SIZE
+#define FOTA_MAX_PEM_SIZE 4096
 #endif
-
-#ifndef FSOTA_DOWNLOAD_TIMEOUT_MS
-#define FSOTA_DOWNLOAD_TIMEOUT_MS 1000
-#endif
-
-#ifndef FSOTA_REBOOT_ON_SUCCESS
-#define FSOTA_REBOOT_ON_SUCCESS 0
-#endif
-
-#ifndef FSOTA_USER_AGENT
-#define FSOTA_USER_AGENT "FsotaClient-ESP32/2.0.0"
-#endif
+static_assert(FOTA_HTTP_RX_BUFFER_SIZE > 0, "FOTA receive buffer must not be empty");
